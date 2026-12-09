@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raspored parametara (dev)</title>
+<style>
+  /* Layout: urednik rasporeda (lijevo, kao bočna ploča generatora) + izvoz za Claudea (desno). */
+  :root {
+    --bg: #f3f5f8; --panel: #ffffff; --fg: #1b2230; --muted: #5d6879; --line: #d8dee8;
+    --accent: #2f6fe0; --accent-fg: #ffffff; --accent-soft: #e6eefc; --chip: #f6f8fb;
+    --warn: #b45309; --warn-soft: #fdf1dc; --drop: #dbe8ff; --danger: #c0352b;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #11151c; --panel: #181e28; --fg: #e6e9ef; --muted: #9aa5b6; --line: #2b3442;
+      --accent: #5b93ff; --accent-fg: #0b1220; --accent-soft: #1a2a48; --chip: #1e2532;
+      --warn: #fbbf24; --warn-soft: #3a2d10; --drop: #1f3358; --danger: #ff7b72; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #11151c; --panel: #181e28; --fg: #e6e9ef; --muted: #9aa5b6; --line: #2b3442;
+    --accent: #5b93ff; --accent-fg: #0b1220; --accent-soft: #1a2a48; --chip: #1e2532;
+    --warn: #fbbf24; --warn-soft: #3a2d10; --drop: #1f3358; --danger: #ff7b72; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  .veza { color: var(--accent); }
+  body { background: var(--bg); color: var(--fg); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         padding-block: 20px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 12px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .uvod { color: var(--muted); max-width: 70ch; margin: 0 0 16px; }
+  .okvir { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .okvir { grid-template-columns: minmax(0, 1fr); } }
+  .ploca { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+  .alati { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+  button, select, input { font: inherit; color: inherit; }
+  button { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .4; cursor: default; }
+  button.glavni { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
+  button.mali { padding: 2px 7px; font-size: 12px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .grp { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); margin-bottom: 10px; }
+  .grp .grp { margin: 8px 0 0; border-radius: 6px; background: var(--bg); }
+  .zag { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .ruc { cursor: grab; color: var(--muted); user-select: none; padding: 2px 4px; font-size: 16px; line-height: 1; }
+  .ruc:active { cursor: grabbing; }
+  .ime { display: flex; flex-direction: column; gap: 2px; flex: 1 1 180px; min-width: 0; }
+  .ime input { width: 100%; min-width: 0; border: 1px solid transparent; background: transparent; padding: 2px 4px; border-radius: 4px; }
+  .ime input:hover, .ime input:focus { border-color: var(--line); background: var(--panel); }
+  .ime .hr { font-weight: 600; }
+  .ime .en { font-size: 12px; color: var(--muted); }
+  .tipke { display: flex; gap: 4px; }
+  .tijelo { padding: 6px 8px 8px; }
+  .lista { min-height: 34px; display: flex; flex-direction: column; gap: 4px; border-radius: 6px; padding: 2px; }
+  .lista.prazna::before { content: "Ispusti parametar ovdje"; color: var(--muted); font-size: 12px; padding: 7px 8px; }
+  .lista.nad, .glista.nad { background: var(--drop); outline: 2px dashed var(--accent); }
+  .glista { border-radius: 6px; }
+  .glista.prazna.povlaci { min-height: 36px; border: 1px dashed var(--accent); }
+  .pod-naslov { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+
+  .chip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; background: var(--chip); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+  .chip[draggable="true"] { cursor: grab; }
+  .chip.vuce, .grp.vuce { opacity: .4; }
+  .chip .k { font: 12px var(--mono); }
+  .chip .d { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .chip .t { display: flex; gap: 4px; align-items: center; }
+  .znak { font-size: 10px; padding: 1px 6px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .znak.pl { color: var(--accent); border-color: var(--accent); }
+  .chip select { max-width: 110px; font-size: 12px; padding: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; }
+  .chip .kd { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .nije { border-style: dashed; background: var(--warn-soft); }
+  .nije > .zag h3 { margin: 0; font-size: 13px; color: var(--warn); }
+
+  .izvoz textarea { width: 100%; height: 300px; font: 12px/1.4 var(--mono); background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 8px; resize: vertical; }
+  .sazetak { margin: 0 0 10px; padding-left: 18px; color: var(--muted); font-size: 13px; }
+  .sazetak li { margin: 2px 0; }
+  .poruka { font-size: 12px; color: var(--muted); min-height: 18px; margin: 6px 0 0; }
+  .uputa { font-size: 13px; color: var(--muted); }
+  @media (prefers-reduced-motion: no-preference) { .chip, .grp { transition: opacity .12s; } }
+</style>
+
+</head>
+<body>
+<h1>Raspored parametara</h1>
+<p class="uvod">Ovo je raspored iz <code>raspored.json</code>. Povuci parametre i grupe kamo želiš, preimenuj ih, dodaj nove grupe i podgrupe. Svaka promjena odmah se zapisuje u <code>raspored.json</code>; zatim samo osvježi <a class="veza" href="../index.html" target="_blank">generator</a>.</p>
+
+<div class="okvir">
+  <section class="ploca">
+    <div class="alati">
+      <button id="nova-grupa" class="glavni">+ Nova grupa</button>
+      <button id="undo" disabled>↶ Poništi</button>
+      <button id="reset">Vrati početni raspored</button>
+    </div>
+    <div id="korijen" class="glista"></div>
+    <div id="nije"></div>
+  </section>
+
+  <section class="ploca izvoz">
+    <h2>Zapis u raspored.json</h2>
+    <ul id="sazetak" class="sazetak"></ul>
+    <textarea id="json" readonly spellcheck="false" aria-label="Raspored kao JSON"></textarea>
+    <div class="alati" style="margin-top:8px">
+      <button id="kopiraj" class="glavni">Kopiraj JSON</button>
+    </div>
+    <p id="poruka" class="poruka" role="status"></p>
+    <p class="uputa">Parametri označeni <span class="znak pl">pločica</span> imaju zasebnu vrijednost za svaku pločicu, a <span class="znak">zajednički</span> vrijede za sve. Mogu stajati u bilo kojoj grupi. Grupa može imati podgrupe, ali podgrupe se ne ugnježđuju dalje. Što ostane u "Nije prikazano", u sučelju neće biti vidljivo.</p>
+  </section>
+</div>
+
+<script type="module">
+try { const th = localStorage.getItem("tema"); if (th === "dark" || th === "light") document.documentElement.dataset.theme = th; } catch (e) {}
+
+import { COMMON, BOARD_PARAMS } from "../js/parametri.js";
+import { OPISI_EN } from "../js/i18n.js";
+const KATALOG = [];
+for (const [k, , u, d] of COMMON) if (k !== "probni_build") KATALOG.push({ key: k, hr: d, en: OPISI_EN[k] ?? d, unit: u, scope: "zajednički" });
+for (const [k, u, d] of BOARD_PARAMS) KATALOG.push({ key: k, hr: d, en: OPISI_EN[k] ?? d, unit: u, scope: "pločica" });
+KATALOG.push({ key: "text", hr: "Tekst ventilacijske rešetke", en: "Vent grille text", unit: "", scope: "pločica" });
+const prosiren = (g) => ({ id: g.id, hr: g.hr, en: g.en, otvoreno: g.otvoreno === true, params: g.parametri, subs: (g.podgrupe || []).map(prosiren) });
+const datoteka = await fetch("../raspored.json", { cache: "no-store" }).then((r) => r.json());
+const POCETNO = { grupe: datoteka.raspored.map(prosiren), nije: datoteka.nije_prikazano || [] };
+const BY = Object.fromEntries(KATALOG.map((p) => [p.key, p]));
+const clone = (o) => JSON.parse(JSON.stringify(o));
+let st = clone(POCETNO), hist = [], brojac = 1;
+let spremiTimer = null;
+function poruka(t, greska) { const m = document.querySelector("#poruka"); if (m) { m.textContent = t; m.style.color = greska ? "var(--danger)" : ""; } }
+function zapisi() {
+  clearTimeout(spremiTimer);
+  poruka("Sprema se…");
+  spremiTimer = setTimeout(async () => {
+    try {
+      const r = await fetch("/api/raspored", { method: "POST", headers: { "Content-Type": "application/json" }, body: document.querySelector("#json").value });
+      if (!r.ok) throw new Error(r.status + " " + (await r.text()));
+      poruka("Spremljeno u raspored.json u " + new Date().toLocaleTimeString("hr-HR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + ". Osvježi generator.");
+    } catch (e) {
+      poruka("Spremanje nije uspjelo (" + e.message + "). Pokreni 'npm run serve' ili kopiraj JSON ručno.", true);
+    }
+  }, 300);
+}
+const spremi = () => { setTimeout(zapisi, 0); };
+const $ = (s) => document.querySelector(s);
+const novId = () => "n" + Date.now().toString(36) + (brojac++);
+
+// ---------- pomoćne ----------
+function pronadji(id) { // vraća {g, lista, i, roditelj}
+  for (let i = 0; i < st.grupe.length; i++) {
+    const g = st.grupe[i];
+    if (g.id === id) return { g, lista: st.grupe, i, roditelj: null };
+    for (let j = 0; j < g.subs.length; j++) if (g.subs[j].id === id) return { g: g.subs[j], lista: g.subs, i: j, roditelj: g };
+  }
+  return null;
+}
+function ukloniParam(key) {
+  const iz = (g) => { const i = g.params.indexOf(key); if (i >= 0) g.params.splice(i, 1); };
+  st.grupe.forEach((g) => { iz(g); g.subs.forEach(iz); });
+  const i = st.nije.indexOf(key); if (i >= 0) st.nije.splice(i, 1);
+}
+function mjestaParam() { // key -> putanja (naziv)
+  const m = {};
+  st.grupe.forEach((g) => { g.params.forEach((k) => (m[k] = g.hr)); g.subs.forEach((s) => s.params.forEach((k) => (m[k] = g.hr + " › " + s.hr))); });
+  st.nije.forEach((k) => (m[k] = "Nije prikazano"));
+  return m;
+}
+const mjestaPocetno = (() => { const sv = st; st = POCETNO; const m = mjestaParam(); st = sv; return m; })();
+function mutiraj(fn) { hist.push(clone(st)); if (hist.length > 60) hist.shift(); fn(); spremi(); render(); }
+
+// ---------- crtanje ----------
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+
+function chip(key, lokacija) {
+  const p = BY[key];
+  const c = el("div", "chip"); c.draggable = true; c.dataset.key = key;
+  c.append(el("span", "ruc", "⋮⋮"));
+  const kd = el("div", "kd");
+  kd.append(el("span", "k", key), el("span", "d", p ? p.hr : ""));
+  kd.title = p ? p.hr : key;
+  const t = el("div", "t");
+  t.append(el("span", "znak " + (p && p.scope === "pločica" ? "pl" : ""), p ? p.scope : ""));
+  const sel = el("select"); sel.setAttribute("aria-label", "Premjesti " + key);
+  sel.append(new Option("Premjesti…", ""));
+  st.grupe.forEach((g) => { sel.append(new Option(g.hr, g.id)); g.subs.forEach((s) => sel.append(new Option("   › " + s.hr, s.id))); });
+  sel.append(new Option("Nije prikazano", "nije"));
+  sel.addEventListener("change", () => { const v = sel.value; if (v) mutiraj(() => premjestiParam(key, v, null)); });
+  t.append(sel);
+  c.append(kd, t);
+  c.addEventListener("dragstart", (e) => { drag = { vrsta: "param", key }; c.classList.add("vuce"); e.dataTransfer.setData("text/plain", key); e.dataTransfer.effectAllowed = "move"; });
+  c.addEventListener("dragend", () => { drag = null; c.classList.remove("vuce"); ocisti(); });
+  return c;
+}
+
+function premjestiParam(key, cilj, indeks) {
+  ukloniParam(key);
+  let lista;
+  if (cilj === "nije") lista = st.nije;
+  else lista = pronadji(cilj).g.params;
+  if (indeks === null || indeks > lista.length) lista.push(key); else lista.splice(indeks, 0, key);
+}
+
+function listaParam(params, cilj) {
+  const l = el("div", "lista" + (params.length ? "" : " prazna")); l.dataset.cilj = cilj;
+  params.forEach((k) => l.append(chip(k)));
+  l.addEventListener("dragover", (e) => { if (drag && drag.vrsta === "param") { e.preventDefault(); l.classList.add("nad"); } });
+  l.addEventListener("dragleave", (e) => { if (!l.contains(e.relatedTarget)) l.classList.remove("nad"); });
+  l.addEventListener("drop", (e) => {
+    if (!drag || drag.vrsta !== "param") return;
+    e.preventDefault(); e.stopPropagation();
+    const idx = indeksPoMisu(l, ".chip", e.clientY, drag.key);
+    const k = drag.key; drag = null;
+    mutiraj(() => premjestiParam(k, cilj, idx));
+  });
+  return l;
+}
+
+// indeks umetanja prema položaju miša među djecom (preskače element koji se vuče)
+function indeksPoMisu(kontejner, selektor, y, preskociKey) {
+  const djeca = [...kontejner.querySelectorAll(":scope > " + selektor)].filter((c) => c.dataset.key !== preskociKey && c.dataset.id !== preskociKey);
+  let i = 0;
+  for (const c of djeca) { const r = c.getBoundingClientRect(); if (y > r.top + r.height / 2) i++; else break; }
+  return i;
+}
+
+function grupaEl(g, razina) {
+  const w = el("div", "grp"); w.dataset.id = g.id;
+  const z = el("div", "zag");
+  const ruc = el("span", "ruc", "⋮⋮"); ruc.draggable = true; ruc.title = "Povuci grupu";
+  ruc.addEventListener("dragstart", (e) => { drag = { vrsta: "grupa", id: g.id, imaPod: g.subs.length > 0, razina }; w.classList.add("vuce"); e.dataTransfer.setData("text/plain", g.id); e.dataTransfer.setDragImage(w, 10, 10); e.dataTransfer.effectAllowed = "move"; document.body.classList.add("grupa-vuce"); oznaciGlista(true); });
+  ruc.addEventListener("dragend", () => { drag = null; w.classList.remove("vuce"); oznaciGlista(false); ocisti(); });
+  const ime = el("div", "ime");
+  const hr = el("input", "hr"); hr.value = g.hr; hr.setAttribute("aria-label", "Naziv grupe (hrvatski)");
+  const en = el("input", "en"); en.value = g.en; en.setAttribute("aria-label", "Naziv grupe (engleski)");
+  hr.addEventListener("change", () => mutiraj(() => { g.hr = hr.value.trim() || g.hr; }));
+  en.addEventListener("change", () => mutiraj(() => { g.en = en.value.trim() || g.en; }));
+  ime.append(hr, en);
+  const tip = el("div", "tipke");
+  const mk = (txt, naslov, fn, dis) => { const b = el("button", "mali", txt); b.title = naslov; b.setAttribute("aria-label", naslov); b.disabled = !!dis; b.addEventListener("click", fn); return b; };
+  const lok = pronadji(g.id);
+  tip.append(
+    mk("▲", "Pomakni gore", () => mutiraj(() => { const l = pronadji(g.id); l.lista.splice(l.i, 1); l.lista.splice(l.i - 1, 0, l.g); }), lok.i === 0),
+    mk("▼", "Pomakni dolje", () => mutiraj(() => { const l = pronadji(g.id); l.lista.splice(l.i, 1); l.lista.splice(l.i + 1, 0, l.g); }), lok.i === lok.lista.length - 1),
+    mk(g.otvoreno ? "otvorena" : "zatvorena", "Zadano otvorena u sučelju", () => mutiraj(() => { g.otvoreno = !g.otvoreno; })),
+    mk("✕", "Obriši grupu (parametri idu u Nije prikazano)", () => mutiraj(() => {
+      const prikupi = (x) => { x.params.forEach((k) => st.nije.push(k)); x.subs.forEach(prikupi); };
+      prikupi(g); const l = pronadji(g.id); l.lista.splice(l.i, 1);
+    })),
+  );
+  z.append(ruc, ime, tip);
+  const tj = el("div", "tijelo");
+  tj.append(listaParam(g.params, g.id));
+  if (razina === 0) {
+    const pn = el("div", "pod-naslov");
+    pn.append(el("h2", null, "Podgrupe"));
+    const nb = el("button", "mali", "+ podgrupa");
+    nb.addEventListener("click", () => mutiraj(() => g.subs.push({ id: novId(), hr: "Nova podgrupa", en: "New subgroup", otvoreno: true, params: [], subs: [] })));
+    pn.append(nb);
+    tj.append(pn, glista(g.subs, 1, g.id));
+  }
+  w.append(z, tj);
+  return w;
+}
+
+// lista grupa (korijen ili podgrupe) kao odredište za povlačenje grupa
+function glista(grupe, razina, roditeljId) {
+  const l = el("div", "glista" + (grupe.length ? "" : " prazna")); l.dataset.razina = razina; l.dataset.roditelj = roditeljId || "";
+  grupe.forEach((g) => l.append(grupaEl(g, razina)));
+  l.addEventListener("dragover", (e) => {
+    if (!drag || drag.vrsta !== "grupa" || !smijeGrupa(l)) return;
+    e.preventDefault(); e.stopPropagation(); ocistiNad(); l.classList.add("nad");
+  });
+  l.addEventListener("drop", (e) => {
+    if (!drag || drag.vrsta !== "grupa" || !smijeGrupa(l)) return;
+    e.preventDefault(); e.stopPropagation();
+    const id = drag.id; drag = null;
+    const idx = indeksPoMisu(l, ".grp", e.clientY, id);
+    mutiraj(() => {
+      const iz = pronadji(id); iz.lista.splice(iz.i, 1);
+      const cilj = l.dataset.roditelj ? pronadji(l.dataset.roditelj).g.subs : st.grupe;
+      cilj.splice(Math.min(idx, cilj.length), 0, iz.g);
+    });
+  });
+  return l;
+}
+function smijeGrupa(l) {
+  const razina = Number(l.dataset.razina);
+  if (razina === 1) { // u podgrupu: ne smije imati svoje podgrupe, ni biti ona sama roditelj
+    if (drag.imaPod) return false;
+    if (l.dataset.roditelj === drag.id) return false;
+  }
+  return true;
+}
+function oznaciGlista(on) { document.querySelectorAll(".glista").forEach((g) => g.classList.toggle("povlaci", on)); }
+function ocistiNad() { document.querySelectorAll(".nad").forEach((n) => n.classList.remove("nad")); }
+function ocisti() { ocistiNad(); oznaciGlista(false); }
+let drag = null;
+
+function render() {
+  const k = $("#korijen"); const nova = glista(st.grupe, 0, "");
+  nova.id = "korijen"; k.replaceWith(nova);
+  const n = $("#nije"); n.textContent = "";
+  const w = el("div", "grp nije");
+  const z = el("div", "zag"); z.append(el("h3", null, "Nije prikazano (" + st.nije.length + ")"));
+  const tj = el("div", "tijelo"); tj.append(listaParam(st.nije, "nije"));
+  w.append(z, tj); n.append(w);
+  $("#undo").disabled = !hist.length;
+  izvezi();
+}
+
+// ---------- izvoz ----------
+function izvezi() {
+  const gr = (g) => ({ id: g.id, hr: g.hr, en: g.en, otvoreno: g.otvoreno, parametri: g.params.slice(), podgrupe: g.subs.map(gr) });
+  const out = { raspored: st.grupe.map(gr), nije_prikazano: st.nije.slice() };
+  $("#json").value = JSON.stringify(out, null, 2);
+  const m = mjestaParam(), pomaknuti = [];
+  for (const k of Object.keys(m)) if (mjestaPocetno[k] !== m[k]) pomaknuti.push(k);
+  const sv = $("#sazetak"); sv.textContent = "";
+  const li = (t) => sv.append(el("li", null, t));
+  const brojGrupa = st.grupe.length + st.grupe.reduce((a, g) => a + g.subs.length, 0);
+  li("Grupa i podgrupa: " + brojGrupa + ", parametara: " + KATALOG.length);
+  li(pomaknuti.length ? "Premješteno parametara: " + pomaknuti.length + " (" + pomaknuti.slice(0, 5).join(", ") + (pomaknuti.length > 5 ? "…" : "") + ")" : "Nijedan parametar nije premješten");
+  if (st.nije.length) li("Nije prikazano: " + st.nije.join(", "));
+}
+
+$("#kopiraj").addEventListener("click", async () => {
+  const ta = $("#json"), msg = $("#poruka");
+  try { await navigator.clipboard.writeText(ta.value); msg.textContent = "Kopirano. Zalijepi u chat s Claudeom."; }
+  catch (e) { ta.focus(); ta.select(); msg.textContent = "Označeno: pritisni Ctrl+C i zalijepi u chat."; }
+});
+$("#nova-grupa").addEventListener("click", () => mutiraj(() => st.grupe.push({ id: novId(), hr: "Nova grupa", en: "New group", otvoreno: false, params: [], subs: [] })));
+$("#undo").addEventListener("click", () => { if (hist.length) { st = hist.pop(); spremi(); render(); } });
+$("#reset").addEventListener("click", () => mutiraj(() => { st = clone(POCETNO); }));
+render();
+poruka("Učitano iz raspored.json. Promjene se odmah spremaju.");
+</script>
+</body>
+</html>

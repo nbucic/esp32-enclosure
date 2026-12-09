@@ -1,0 +1,10 @@
+{
+	"autodeskProduct": "Fusion",
+	"type": "script",
+	"author": "",
+	"description": {
+		"": "Parametarska kutijica za ESP32-C6 i ESP32-S3 (latch, printani gumbi, ventilacija, natpis)"
+	},
+	"supportedOS": "windows|mac",
+	"editEnabled": true
+}

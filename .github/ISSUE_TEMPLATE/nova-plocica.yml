@@ -1,0 +1,26 @@
+name: Nova pločica
+description: Predloži profil nove ESP32 pločice (mjere iz generatora)
+title: "Nova pločica: "
+labels: ["nova-plocica"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ovaj obrazac obično otvara gumb **Predloži pločicu** na stranici generatora, već prepopunjen.
+        Iz njega se automatski napravi pull request s datotekom `profili/<ime>.json`.
+        Predloženi profil uvijek ulazi kao **procjena** dok se mjere ne potvrde.
+  - type: textarea
+    id: profil_json
+    attributes:
+      label: JSON profila
+      description: Ne mijenjaj ručno; generiraj ga gumbom "Predloži pločicu" na stranici.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: napomena
+    attributes:
+      label: Napomena
+      description: Neobavezno. Kako si mjerio, poveznica na oglas ili crtež.
+    validations:
+      required: false

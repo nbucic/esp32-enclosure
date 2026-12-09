@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="hr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kutija za ESP32 DevKit pločice</title>
+<link rel="stylesheet" href="css/stil.css">
+<script>
+  // tema prije prvog iscrtavanja (bez bljeska)
+  (function () {
+    var t = localStorage.getItem("tema");
+    if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.js",
+  "three/orbit": "./vendor/three/OrbitControls.js"
+} }
+</script>
+</head>
+<body>
+<header>
+  <div class="naslov">
+    <h1 data-i18n="title">Kutija za ESP32 DevKit pločice</h1>
+    <p data-i18n="subtitle"></p>
+  </div>
+  <div class="prekidaci">
+    <div class="seg" role="group" aria-label="Jezik / Language" id="jezik">
+      <button data-lang="hr" aria-pressed="true">HR</button>
+      <button data-lang="en" aria-pressed="false">EN</button>
+    </div>
+    <button id="tema" class="ikona" aria-label="Tema / Theme" data-i18n-title="theme_label">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <path class="sunce" d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5v3m0 14v3M2 12h3m14 0h3M4.9 4.9l2.1 2.1m10 10 2.1 2.1m0-14.2L17 7M7 17l-2.1 2.1" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        <path class="mjesec" d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" fill="currentColor"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <aside id="panel">
+    <section>
+      <label class="red" for="profil"><span data-i18n="profile">Pločica</span></label>
+      <div class="profil-red">
+        <select id="profil"></select>
+        <span id="status" class="znacka"></span>
+      </div>
+      <p id="napomena" class="napomena" hidden data-i18n="estimate_note"></p>
+    </section>
+
+    <section>
+      <h2 data-i18n="view">Prikaz</h2>
+      <div class="seg" id="v-vrsta" role="group">
+        <button data-v="case" aria-pressed="true" data-i18n="v_case"></button>
+        <button data-v="coupon" aria-pressed="false" data-i18n="v_coupon"></button>
+      </div>
+      <div class="seg" id="v-slozen" role="group">
+        <button data-e="0" aria-pressed="true" data-i18n="assembled"></button>
+        <button data-e="1" aria-pressed="false" data-i18n="exploded"></button>
+      </div>
+      <label class="kvaka"><input type="checkbox" id="presjek"> <span data-i18n="section"></span></label>
+      <div id="presjek-opcije" class="presjek-opcije" hidden>
+        <div class="seg" id="p-os" role="group">
+          <button data-a="0" aria-pressed="false">X</button>
+          <button data-a="1" aria-pressed="true">Y</button>
+          <button data-a="2" aria-pressed="false">Z</button>
+        </div>
+        <input type="range" id="p-poz" min="0" max="100" step="1" value="50" data-i18n-title="section_pos" aria-label="Section position">
+      </div>
+      <label class="kvaka"><input type="checkbox" id="ploca" checked> <span data-i18n="show_board"></span></label>
+      <div class="seg" id="v-mjeri" role="group">
+        <button type="button" id="mjeri" aria-pressed="false" data-i18n="measure"></button>
+      </div>
+    </section>
+
+    <section>
+      <h2 data-i18n="printer">Printer</h2>
+      <button type="button" id="pr-gumb" class="pr-gumb"></button>
+    </section>
+
+    <section>
+      <h2 data-i18n="export">Izvoz</h2>
+      <div class="gumbi" id="izvoz-kutija">
+        <button data-x="stl-dno" data-i18n="stl_dno"></button>
+        <button data-x="stl-pok" data-i18n="stl_pok"></button>
+        <button data-x="3mf" class="glavni" data-i18n="mf_both"></button>
+      </div>
+      <div class="gumbi" id="izvoz-probni" hidden>
+        <button data-x="stl-zid" data-i18n="stl_zid"></button>
+        <button data-x="stl-vrh" data-i18n="stl_vrh"></button>
+        <button data-x="3mf-probni" class="glavni" data-i18n="mf_coupon"></button>
+      </div>
+      <p class="napomena" data-i18n="export_note"></p>
+    </section>
+
+    <section>
+      <h2 data-i18n="share">Dijeljenje</h2>
+      <div class="gumbi">
+        <button id="dj-link" data-i18n="copy_link"></button>
+        <button id="dj-json-dl" data-i18n="dl_json"></button>
+        <button id="dj-json-ul" data-i18n="ul_json"></button>
+        <input type="file" id="dj-file" accept="application/json,.json" hidden>
+        <button id="dj-predlozi" data-i18n="suggest"></button>
+      </div>
+      <p class="napomena" data-i18n="suggest_hint"></p>
+    </section>
+
+    <section>
+      <div class="red-naslov">
+        <h2 data-i18n="params">Parametri</h2>
+        <button id="reset" class="mali" data-i18n="reset"></button>
+      </div>
+      <div id="parametri"></div>
+    </section>
+
+    <section>
+      <h2 data-i18n="messages">Poruke</h2>
+      <ul id="poruke" class="poruke"></ul>
+    </section>
+  </aside>
+
+  <div id="platno">
+    <div id="pregled"></div>
+    <div id="stanje" class="stanje"></div>
+    <div id="mjere" class="mjere"></div>
+  </div>
+</main>
+
+<footer>
+  <span data-i18n="license">Licenca: CC BY-NC 4.0</span> ·
+  <a href="https://github.com/nbucic/esp32-enclosure">GitHub</a>
+</footer>
+
+<dialog id="dlg">
+  <form method="dialog" id="dlg-forma">
+    <h2 data-i18n="dlg_title"></h2>
+    <label class="dl-polje"><span data-i18n="dlg_name"></span>
+      <input id="dlg-name" required minlength="3" maxlength="80" data-i18n-ph="dlg_name_ph"></label>
+    <label class="dl-polje"><span data-i18n="dlg_label"></span>
+      <input id="dlg-label" required maxlength="6"></label>
+    <label class="dl-polje"><span data-i18n="dlg_text"></span>
+      <input id="dlg-text" maxlength="12"></label>
+    <label class="dl-polje"><span data-i18n="dlg_source"></span>
+      <input id="dlg-source" maxlength="300" data-i18n-ph="dlg_source_ph"></label>
+    <p class="napomena" data-i18n="dlg_note"></p>
+    <ul id="dlg-greske" class="poruke"></ul>
+    <div class="dl-gumbi">
+      <button type="button" id="dlg-odustani" data-i18n="dlg_cancel"></button>
+      <button type="submit" class="glavni" id="dlg-ok" data-i18n="dlg_open"></button>
+    </div>
+  </form>
+</dialog>
+
+<aside id="pr-okno" class="pr-okno" hidden aria-label="Printer">
+  <header>
+    <h3 data-i18n="printer_title"></h3>
+    <span><button type="button" id="pr-min" aria-label="Minimize">&#8211;</button><button type="button" id="pr-zatvori" aria-label="Close">&#215;</button></span>
+  </header>
+  <div class="pr-tijelo">
+    <label class="dl-polje"><span data-i18n="printer_nozzle"></span><input id="pr-nozzle" type="number" step="0.05" min="0.1" max="2"></label>
+    <label class="dl-polje"><span data-i18n="printer_clr"></span><input id="pr-clr" type="number" step="0.01" min="0" max="1"></label>
+    <label class="dl-polje"><span data-i18n="printer_bridge"></span><input id="pr-bridge_max" type="number" step="1" min="1" max="200"></label>
+    <p class="napomena" id="pr-status"></p>
+    <button type="button" id="pr-reset" data-i18n="printer_reset"></button>
+  </div>
+</aside>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

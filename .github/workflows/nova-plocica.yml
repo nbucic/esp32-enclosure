@@ -1,0 +1,57 @@
+name: Nova pločica (issue → PR)
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: nova-plocica-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  profil:
+    # samo issueovi iz obrasca "Nova pločica"
+    if: contains(github.event.issue.labels.*.name, 'nova-plocica') || startsWith(github.event.issue.title, 'Nova pločica')
+    runs-on: ubuntu-latest
+    steps:
+      # uvijek zadana grana repoa, ne ništa iz issuea
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+
+      # Sadržaj issuea čita samo ova skripta (iz GITHUB_EVENT_PATH); u shell se ne interpolira.
+      - name: Provjeri issue i napravi profil
+        id: obrada
+        run: node scripts/profil-iz-issuea.mjs
+
+      - name: Komentiraj razlog (bez PR-a)
+        if: steps.obrada.outputs.ok != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/komentar.md"
+
+      - name: Otvori pull request
+        if: steps.obrada.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          SLUG: ${{ steps.obrada.outputs.slug }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BR="profil/issue-$ISSUE"
+          git checkout -b "$BR"
+          git add profili
+          git commit -m "Dodaj profil pločice $SLUG (issue #$ISSUE)"
+          git push origin "$BR"
+          gh pr create --base "$BASE" --head "$BR" --title "Novi profil pločice: $SLUG" --body-file "$RUNNER_TEMP/pr.md"

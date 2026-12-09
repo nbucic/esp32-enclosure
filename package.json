@@ -1,0 +1,17 @@
+{
+  "name": "esp32-enclosure",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "CC-BY-NC-4.0",
+  "scripts": {
+    "test": "node testovi/geometrija.test.js && node testovi/izvoz.test.js && node testovi/profil.test.js && node testovi/prijedlozi.test.js",
+    "vendor": "node scripts/vendor.mjs",
+    "serve": "python3 scripts/serve.py 8000"
+  },
+  "dependencies": {
+    "manifold-3d": "^3.0.0",
+    "opentype.js": "^1.3.4",
+    "three": "^0.187.0"
+  }
+}

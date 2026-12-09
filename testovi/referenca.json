@@ -1,0 +1,92 @@
+{
+  "izvor": "alati/geomtest.py (manifold3d)",
+  "kutije": {
+    "c6": {
+      "layout": {
+        "L": 57.449999999999996,
+        "W": 36.4,
+        "H": 19.3,
+        "Zsplit": 14.15,
+        "Zceil": 17.3,
+        "Zb": 7.15,
+        "latchXs": [
+          17.235,
+          40.214999999999996
+        ],
+        "ventField": [
+          30.2,
+          53.449999999999996,
+          5.85,
+          30.549999999999997
+        ]
+      },
+      "tijela": {
+        "Dno": {
+          "volumen": 17198.955354305454,
+          "genus": 4,
+          "dijelova": 1
+        },
+        "Poklopac": {
+          "volumen": 4908.3669697819005,
+          "genus": 15,
+          "dijelova": 1
+        }
+      },
+      "presjek_dno_poklopac": 0.0,
+      "kolizije_s_referencom": {
+        "Dno": 0.0,
+        "Poklopac": 0.0
+      }
+    },
+    "s3": {
+      "layout": {
+        "L": 74.4,
+        "W": 36.2,
+        "H": 19.0,
+        "Zsplit": 14.15,
+        "Zceil": 17.0,
+        "Zb": 7.15,
+        "latchXs": [
+          22.32,
+          52.08
+        ],
+        "ventField": [
+          21.0,
+          70.4,
+          57.25,
+          81.75
+        ]
+      },
+      "tijela": {
+        "Dno": {
+          "volumen": 21680.01735430547,
+          "genus": 4,
+          "dijelova": 1
+        },
+        "Poklopac": {
+          "volumen": 5752.6719061016565,
+          "genus": 25,
+          "dijelova": 1
+        }
+      },
+      "presjek_dno_poklopac": 0.0,
+      "kolizije_s_referencom": {
+        "Dno": 0.0,
+        "Poklopac": 0.0
+      }
+    }
+  },
+  "probni": {
+    "Probni_zid": {
+      "volumen": 999.5200111028877,
+      "genus": 3,
+      "dijelova": 1
+    },
+    "Probni_vrh": {
+      "volumen": 1185.5109342952046,
+      "genus": 0,
+      "dijelova": 1
+    }
+  },
+  "log": []
+}

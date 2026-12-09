@@ -1,0 +1,225 @@
+{
+  "raspored": [
+    {
+      "id": "nmxg0n2hh1",
+      "hr": "Vizuali",
+      "en": "Visuals",
+      "otvoreno": true,
+      "parametri": [],
+      "podgrupe": [
+        {
+          "id": "s-tipke",
+          "hr": "Tipka RST",
+          "en": "RST button",
+          "otvoreno": true,
+          "parametri": [
+            "btn_rst_on",
+            "rst_x",
+            "rst_y",
+            "rst_dir"
+          ],
+          "podgrupe": []
+        },
+        {
+          "id": "nmxfzoy2l1",
+          "hr": "Tipka BOOT",
+          "en": "Boot button",
+          "otvoreno": true,
+          "parametri": [
+            "btn_boot_on",
+            "boot_x",
+            "boot_y",
+            "boot_dir"
+          ],
+          "podgrupe": []
+        },
+        {
+          "id": "s-led",
+          "hr": "LED",
+          "en": "LED",
+          "otvoreno": true,
+          "parametri": [
+            "led_on",
+            "led_x",
+            "led_y",
+            "led_d"
+          ],
+          "podgrupe": []
+        },
+        {
+          "id": "g-vent",
+          "hr": "Ventilacija (rešetka)",
+          "en": "Ventilation (grille)",
+          "otvoreno": true,
+          "parametri": [
+            "text",
+            "vent_w",
+            "vent_pitch",
+            "vent_angle",
+            "vent_text_size",
+            "vent_rim",
+            "vent_hole_gap",
+            "vent_frame_w",
+            "vent_frame_d",
+            "vent_frame_r",
+            "vent_text_angle"
+          ],
+          "podgrupe": []
+        },
+        {
+          "id": "s-usb-natpis",
+          "hr": "Natpisi uz USB (stijenka)",
+          "en": "USB labels (wall)",
+          "parametri": [
+            "usb_label_on",
+            "usb1_text",
+            "usb2_text",
+            "usb_label_h",
+            "usb_label_d"
+          ],
+          "podgrupe": [],
+          "otvoreno": false
+        }
+      ]
+    },
+    {
+      "id": "g-ploca",
+      "hr": "Mjere pločice",
+      "en": "Board dimensions",
+      "otvoreno": false,
+      "parametri": [],
+      "podgrupe": [
+        {
+          "id": "s-pcb",
+          "hr": "PCB i nožice",
+          "en": "PCB and pins",
+          "otvoreno": false,
+          "parametri": [
+            "pcb_l",
+            "pcb_w",
+            "pcb_t",
+            "row_inset",
+            "pin_x0",
+            "pin_x_last"
+          ],
+          "podgrupe": []
+        },
+        {
+          "id": "s-modul",
+          "hr": "Modul i antena",
+          "en": "Module and antenna",
+          "otvoreno": false,
+          "parametri": [
+            "mod_ovh",
+            "mod_h",
+            "ant_t",
+            "ant_out",
+            "ant_slot_clr",
+            "mod_l",
+            "mod_w",
+            "comp_h"
+          ],
+          "podgrupe": []
+        },
+        {
+          "id": "s-usb",
+          "hr": "USB konektori",
+          "en": "USB connectors",
+          "otvoreno": false,
+          "parametri": [
+            "usb_w",
+            "usb_h",
+            "usb_ovh",
+            "usb1_y",
+            "usb2_y"
+          ],
+          "podgrupe": []
+        },
+        {
+          "id": "g-usb",
+          "hr": "USB otvori",
+          "en": "USB openings",
+          "otvoreno": false,
+          "parametri": [
+            "usb_clr",
+            "plug_w",
+            "plug_h",
+            "usb_recess"
+          ],
+          "podgrupe": []
+        }
+      ]
+    },
+    {
+      "id": "g-gumbi",
+      "hr": "Gumbi BOOT/RST",
+      "en": "BOOT/RST buttons",
+      "otvoreno": false,
+      "parametri": [
+        "btn_letter_on",
+        "tst_mode",
+        "btn_letter_d",
+        "tongue_l",
+        "tongue_w",
+        "tongue_t",
+        "btn_slot",
+        "plunger_d",
+        "btn_gap",
+        "btn_h"
+      ],
+      "podgrupe": []
+    },
+    {
+      "id": "g-stijenke",
+      "hr": "Stijenke i zračnosti",
+      "en": "Walls and clearances",
+      "otvoreno": false,
+      "parametri": [
+        "wall",
+        "top_t",
+        "floor_t",
+        "clr",
+        "nozzle",
+        "bridge_max",
+        "pcb_clr",
+        "top_gap",
+        "lip_h"
+      ],
+      "podgrupe": []
+    },
+    {
+      "id": "g-latch",
+      "hr": "Latchevi (snap-fit)",
+      "en": "Latches (snap-fit)",
+      "otvoreno": false,
+      "parametri": [
+        "latch_w",
+        "latch_t",
+        "latch_ovh",
+        "latch_tip",
+        "latch_angle",
+        "latch_lead",
+        "latch_drop",
+        "latch_pos",
+        "latch_end"
+      ],
+      "podgrupe": []
+    },
+    {
+      "id": "g-nozice",
+      "hr": "Nožice i platforma",
+      "en": "Pins and platform",
+      "otvoreno": false,
+      "parametri": [
+        "plat_full",
+        "hdr_ch_w",
+        "pin_ch_w",
+        "pin_clr",
+        "hdr_h",
+        "pin_len"
+      ],
+      "podgrupe": []
+    }
+  ],
+  "nije_prikazano": []
+}
