@@ -8,6 +8,7 @@
   stranici). Ime, oznaka, status i izvor ostaju iz datoteke; mijenjaju se samo vrijednosti u "params"
   (brojevi) i text/usb1_text/usb2_text. Opcionalno "status": "provjereno" (gumb "Spremi kao provjereno");
   drugi status se ne prima. Novi profili se ne stvaraju ovdje.
+- GET /api/raspored preusmjerava (301) na editor dev/raspored.html.
 - GET /api/dev vraća 200: stranica po tome zna da radi lokalno i prikaže gumb "Spremi".
 """
 import json
@@ -64,6 +65,12 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         if urlparse(self.path).path == "/api/dev":
             return self._odgovor(200, "dev")
+        if urlparse(self.path).path == "/api/raspored":
+            self.send_response(301)
+            self.send_header("Location", "/dev/raspored.html")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         return super().do_GET()
 
     def do_POST(self):

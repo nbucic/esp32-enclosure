@@ -68,10 +68,10 @@ PROFILES.forEach((prof, i) => {
 
 console.log("\nVisina slova rešetke i provjera printabilnosti (vent_text_size, vent_rim)");
 {
-  const gradi = (extra, prof = PROFILES[0]) => {
+  const gradi = (extra, prof = PROFILES[0], bex = {}) => {
     const o = [], l = [];
     const be = new ManifoldBackend(wasm, fontTextPolys(font), o);
-    buildAll(be, [prof], { ...P, ...extra }, boards, (x) => l.push(x));
+    buildAll(be, [prof], { ...P, ...extra }, { ...boards, [prof.key]: { ...boards[prof.key], ...bex } }, (x) => l.push(x));
     return { o, l, vent: o.vent, pok: o.find((b) => b.name === "Poklopac") };
   };
   const auto = gradi({});
@@ -92,7 +92,9 @@ console.log("\nVisina slova rešetke i provjera printabilnosti (vent_text_size, 
   ok(rub1.l.length === 0 && rub1.vent.Hmax > auto.vent.Hmax, `manji rub (1,8 mm) daje veća slova: ${rub1.vent.Hmax.toFixed(2)} > ${auto.vent.Hmax.toFixed(2)} mm`);
   const rub4 = gradi({ vent_rim: 4 });
   ok(rub4.vent.Hmax < auto.vent.Hmax, "veći rub daje manja slova");
-  const s3 = gradi({}, PROFILES[1]), s3rot = gradi({ vent_text_angle: 90 }, PROFILES[1]);
+  // izduženo polje: S3 bez tipki i LED-ice, pa rešetka ide gotovo cijelom dužinom poklopca
+  const bezRupa = { btn_boot_on: 0, btn_rst_on: 0 };
+  const s3 = gradi({ led_on: 0 }, PROFILES[1], bezRupa), s3rot = gradi({ led_on: 0, vent_text_angle: 90 }, PROFILES[1], bezRupa);
   ok(s3rot.l.length === 0 && s3rot.vent.Hmax < s3.vent.Hmax, `S3 (izduženo polje): tekst pod 90° ograničen kraćom stranom (${s3rot.vent.Hmax.toFixed(2)} < ${s3.vent.Hmax.toFixed(2)} mm)`);
   // polje rešetke ostaje u šupljini: ne dira nožice latcha ni stijenke
   const g = layouts[0], p = P, [fx0, fx1, fy0, fy1] = g.ventField();
@@ -161,9 +163,13 @@ console.log("\nPostavke printera (nozzle, bridge_max)");
 
 console.log("\nBez gumba i LED-ice (btn_boot_on, btn_rst_on, led_on)");
 {
+  // btn_boot_on / btn_rst_on su parametri pločice, led_on je zajednički
   const gradiG = (extra) => {
     const o = [], l = [];
-    const lay = buildAll(new ManifoldBackend(wasm, fontTextPolys(font), o), [PROFILES[0]], { ...P, ...extra }, boards, (x) => l.push(x));
+    const bex = {}, pex = {};
+    for (const [k, v] of Object.entries(extra)) (k.startsWith("btn_") ? bex : pex)[k] = v;
+    const q = PROFILES[0];
+    const lay = buildAll(new ManifoldBackend(wasm, fontTextPolys(font), o), [q], { ...P, ...pex }, { [q.key]: { ...boards[q.key], ...bex } }, (x) => l.push(x));
     return { l, g: lay[0], pok: o.find((b) => b.name === "Poklopac") };
   };
   const svi = gradiG({}), bezG = gradiG({ btn_boot_on: 0, btn_rst_on: 0 }), bezB = gradiG({ btn_boot_on: 0 }), bezR = gradiG({ btn_rst_on: 0 }), bezL = gradiG({ led_on: 0 }), nista = gradiG({ btn_boot_on: 0, btn_rst_on: 0, led_on: 0 });
@@ -176,6 +182,11 @@ console.log("\nBez gumba i LED-ice (btn_boot_on, btn_rst_on, led_on)");
   const [a0] = svi.g.ventField(), [b0] = nista.g.ventField();
   ok(b0 < a0 - 5, `bez gumba i LED-ice polje rešetke počinje ranije (${b0.toFixed(1)} < ${a0.toFixed(1)} mm)`);
   ok(Math.abs(b0 - (P.wall + P.vent_rim)) < 1e-9, "polje počinje uz prednju stijenku + vent_rim");
+  // jezičci koji se preklapaju: greška (poklopac bi se raspao); s jednom isključenom tipkom nema provjere
+  const s3p = PROFILES.find((x) => x.key === "s3");
+  const preklop = (bex) => { const l = []; buildAll(new ManifoldBackend(wasm, fontTextPolys(font), []), [s3p], { ...P, probni_build: 0 }, { s3: { ...boardOf(s3p), boot_x: 28.5, rst_x: 33.5, boot_y: 8.5, rst_y: 8.5, boot_dir: 0, rst_dir: 180, ...bex } }, (x) => l.push(x)); return l; };
+  ok(preklop({ btn_boot_on: 1, btn_rst_on: 1 }).some((m) => m.includes("NE MOZE SE PRINTATI") && m.includes("BOOT i RST se preklapaju")), "jezičci koji se preklapaju: greška (ne može se printati)");
+  ok(preklop({ btn_boot_on: 0, btn_rst_on: 1 }).length === 0, "ista mjesta, BOOT isključen u profilu: bez poruka");
 }
 
 console.log("\nKut teksta rešetke (vent_text_angle)");
@@ -218,8 +229,10 @@ console.log("\nSlova B/R u jezičcima i natpisi uz USB");
   ok(sa.l.length === 0, "zadano: slova bez upozorenja");
   ok(gradi2({ btn_letter_d: 0.6 }).l.some((m) => m.includes("NE MOZE SE PRINTATI")), "preduboko slovo u jezičku blokira printanje");
   ok(gradi2({ tongue_w: 3 }).l.some((m) => m.includes("premalo za mlaznicu")), "preusko jezičak: upozorenje da je potez pretanak");
-  const jedan = gradi2({ btn_rst_on: 0 });
-  ok(PROFILES.every((q) => vol(sa, q.name, "Poklopac").volume < vol(jedan, q.name, "Poklopac").volume + 20 && vol(jedan, q.name, "Poklopac").volume > vol(sa, q.name, "Poklopac").volume), "isključena tipka nema ni slovo");
+  // bez tipki slova ne mijenjaju poklopac (isključena tipka nema ni slovo)
+  const bezT = { btn_boot_on: 0, btn_rst_on: 0 };
+  const bezTsa = gradi2({}, bezT), bezTbez = gradi2({ btn_letter_on: 0 }, bezT);
+  ok(PROFILES.every((q) => Math.abs(vol(bezTsa, q.name, "Poklopac").volume - vol(bezTbez, q.name, "Poklopac").volume) < 1e-6), "isključena tipka nema ni slovo");
   const nat0 = gradi2({}), nat1 = gradi2({ usb_label_on: 1 });
   PROFILES.forEach((q) => {
     const a = vol(nat0, q.name, "Dno"), b = vol(nat1, q.name, "Dno");
@@ -261,23 +274,35 @@ console.log("\nPločica na platformi (plat_full, zadano) i širina utora");
     ok(bb.max[2] < layouts[0].Zsplit + layouts[0].lipH + 1, `${q.label}: visina dna razumna`);
   });
   ok(puna.l.length === 0, `zadano (plat_full 1): bez poruka (${JSON.stringify(puna.l)})`);
-  ok(sp({ hdr_ch_w: 2.6 }).l.some((m) => m.includes("hdr_ch_w")), "preuzak utor za header: upozorenje");
+  ok(sp({ pin_ch_w: 2.6 }).l.some((m) => m.includes("pin_ch_w") && m.includes("plat_full = 1")), "preuzak utor za header (plat_full 1): upozorenje");
+  ok(sp({ pin_ch_w: 2.6, plat_full: 0 }).l.every((m) => !m.includes("pin_ch_w")), "isti pin_ch_w 2.6 uz plat_full 0 (samo nožice): bez upozorenja");
+  const lP = buildAll(new ManifoldBackend(wasm, fontTextPolys(font), []), PROFILES, toDict(COMMON), boards, () => {});
+  ok(lP[0].chW === 3.2 && lP[0].chWAuto, "pin_ch_w 0 uz plat_full 1: automatski 3.2 mm");
+  ok(layouts[0].chW === 1.6, "pin_ch_w 0 uz plat_full 0: automatski 1.6 mm (kao pin_ch_w u Python referenci)");
+  const lR = buildAll(new ManifoldBackend(wasm, fontTextPolys(font), []), PROFILES, { ...toDict(COMMON), pin_ch_w: 2.0 }, boards, () => {});
+  ok(lR[0].chW === 2.0 && !lR[0].chWAuto, "upisana vrijednost vrijedi bez obzira na plat_full");
 }
 
 if (!ref) console.log("\n(testovi/referenca.json ne postoji: preskočena usporedba s Pythonom; generiraj s python3 alati/referenca.py)");
-// rupe za svaku iglu (plat_full = 0, pin_holes = 1): bez grešaka, bez kolizija s iglama, dno ima više materijala nego s utorom
-console.log("\nRupe za igle (pin_holes = 1)");
+// red nožica dulji od PCB-a: upozorenje u oba načina platforme, ispravan red bez upozorenja
+console.log("\nRed nožica preko ruba PCB-a (pin_x0 + pin_count × pin_header_width > pcb_l)");
 {
   const c6p = PROFILES.find((x) => x.key === "c6");
-  const o2 = [], l2 = [];
-  buildAll(new ManifoldBackend(wasm, fontTextPolys(font), o2), [c6p], { ...P, pin_holes: 1, probni_build: 0 }, { c6: boardOf(c6p) }, (s) => l2.push(s));
-  ok(l2.length === 0, `nema grešaka (${JSON.stringify(l2)})`);
-  const dnoR = o2.find((b) => b.comp === c6p.name && b.name === "Dno").m;
-  const igle = o2.filter((b) => b.comp.startsWith(`Referenca ${c6p.label} `) && b.name === "Nozice");
-  ok(igle.length === 2 * c6p.params.pin_count, `${igle.length} igala u referenci (2 × ${c6p.params.pin_count})`);
-  ok(igle.every((n) => n.m.intersect(dnoR).volume() < 1e-6), "igle ne diraju dno (svaka je u svojoj rupi)");
-  const dnoU = out.find((b) => b.comp === c6p.name && b.name === "Dno").m;
-  ok(dnoR.volume() > dnoU.volume(), `dno s rupama ima više materijala od dna s utorom (${dnoR.volume().toFixed(1)} > ${dnoU.volume().toFixed(1)} mm³)`);
+  const redLog = (bex, pex = {}) => {
+    const l = [];
+    buildAll(new ManifoldBackend(wasm, fontTextPolys(font), []), [c6p], { ...P, probni_build: 0, ...pex }, { c6: { ...boardOf(c6p), ...bex } }, (s) => l.push(s));
+    return l.filter((m) => m.includes("Red nožica izlazi preko ruba PCB-a"));
+  };
+  const pcb = c6p.params.pcb_l, w = c6p.params.pin_header_width;
+  const stane = { pin_x0: 1, pin_count: Math.floor((pcb - 1) / w) };
+  const predug = { pin_x0: 1, pin_count: stane.pin_count + 1 };
+  for (const [ime, pex] of [["utor (plat_full = 1)", {}], ["utor (plat_full = 0)", { plat_full: 0 }]]) {
+    ok(redLog(stane, pex).length === 0, `${ime}: ${stane.pin_count} nožica od pin_x0 1 stane, bez upozorenja`);
+    const l = redLog(predug, pex);
+    const kraj = Number((1 + predug.pin_count * w).toFixed(2));
+    ok(l.length === 1 && l[0].includes(`= ${kraj} > pcb_l ${pcb}`), `${ime}: ${predug.pin_count} nožica daje jedno upozorenje s brojevima (${JSON.stringify(l)})`);
+  }
+  ok(redLog({ pin_x0: pcb - stane.pin_count * w + 0.04, pin_count: stane.pin_count }).length === 0, "unutar tolerancije 0.05 mm nema upozorenja");
 }
 
 console.log(`\n${checks - fails}/${checks} provjera prošlo`);

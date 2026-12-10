@@ -42,9 +42,10 @@ Pokretanje testova: `pip install manifold3d trimesh matplotlib numpy` pa `python
   PCB 46.2 × 28 mm (sa slike oglasa). Korisnik ima ~10 komada.
   **Provjereno (izmjereno ravnalom, prosinac 2026):** usb_ovh 0, usb2_y 22, boot (13.5, 5.5), led (24, 14),
   boot_dir = rst_dir = 180; ostale vrijednosti (usb1_y 7, rst 13.5/22.5, ...) ostale su kakve su bile i
-  profil je označen `provjereno` (JS `js/parametri.js` i Python skripta usklađeni, referenca regenerirana).
-- **S3**: Hornaxsys "ESP32-S3-DevKit C" N16R8, klon ESP32-S3-DevKitC-1 s 2× USB-C. PCB 63.5 × 28 je PROCJENA.
-  Tipke BOOT i RST su uz ISTI duži rub (paralelno s dužim rubom); trenutna procjena x=5 i x=12, y=2.2, dir=90.
+  profil je bio označen `provjereno` (JS `js/parametri.js` i Python skripta usklađeni, referenca regenerirana).
+  Prosinac 2026: ponovno izmjeren (pin_x0 8.45, mod_ovh 6.6, ant_t 0.7) i opet `provjereno`. Mjere su u `profili/c6.json`.
+- **S3**: Hornaxsys "ESP32-S3-DevKit C" N16R8, klon ESP32-S3-DevKitC-1 s 2× USB-C. Prosinac 2026: izmjeren i `provjereno`
+  (PCB 57.2 × 28.2; mjere u `profili/s3.json`). BOOT je isključen u profilu (`btn_boot_on` 0), jer bi se jezičci preklapali s RST.
   LED rupa i S3 tekst nisu se pojavili u Fusionu kod korisnika; dodana je robusnost (`_resolve` tijela po imenu)
   i dijagnostika (`DIJAGNOZA ... postalo nevazece`) — rezultat još nije javljen.
 
@@ -94,13 +95,14 @@ Antena vani (samo web, Fusion još NE): zajednički `ant_out` (0/1), `ant_slot_c
 kutija završava na rubu PCB-a (kraća za `mod_ovh`), prorez za modul je u zadnjoj stijenci dna i poklopca, latchevi su na
 `latch_end` od oba kraja. Tekst rešetke `---` (samo crtice) ili prazan = polje ispunjeno samo kosim prorezima.
 Slova B/R ugravirana u jezičke (`btn_letter_on`, `btn_letter_d`; samo web) i natpisi uz USB na dnu (`usb_label_on`, po pločici `usb1_text`/`usb2_text` u profilu; samo web, zadano isključeno); Fusion još NE.
-Platforma (samo web): `plat_full` (zadano 1) = pločica leži cijelom donjom stranom na platformi, header i nožice su u širokom utoru `hdr_ch_w` (3,2 mm); 0 = stari način (plastika headera na platformi, nožice u uskom utoru `pin_ch_w`). Python referenca i Fusion znaju samo način 0, pa Node test uspoređuje s Pythonom uz `plat_full: 0`.
+Platforma (samo web): `plat_full` (zadano 1) = pločica leži cijelom donjom stranom na platformi, header i nožice su u širokom utoru; 0 = stari način (plastika headera na platformi, nožice u uskom utoru). Širina utora je JEDAN parametar `pin_ch_w` (prosinac 2026: `hdr_ch_w` spojen u njega): zadano 0 = automatski 3.2 uz plat_full 1, 1.6 uz plat_full 0 (`CH_W_PUNA`/`CH_W_NOZICE` u js/geometrija.js); upisana vrijednost vrijedi u oba načina. Fusion/Python imaju `pin_ch_w` 1.6 (samo način 0). Python referenca i Fusion znaju samo način 0, pa Node test uspoređuje s Pythonom uz `plat_full: 0`.
 Nožice (prosinac 2026, web + Fusion + Python referenca): `row_inset` i `pin_x_last` su UKLONJENI. Red nožica je uvijek uz duži rub
 (sredina reda = `pin_header_width`/2 od ruba). Po pločici: `pin_x0` (od ruba uz USB do početka headera), `pin_count` (cijeli broj),
 `pin_header_width` (širina plastike headera, standardno 2.54 = ujedno razmak igala). Kraj reda = pin_x0 + pin_count × širina;
 sredina i-te igle = pin_x0 + širina/2 + i × širina (`pinCentre`). Stari JSON-ovi se pretvaraju u `migrirajParams` (js/profil.js).
-Zajednički `pin_holes` (samo web, zadano 0): uz `plat_full = 0` zasebna kvadratna rupa `pin_ch_w` za svaku iglu umjesto utora.
-Referentne igle u webu su pojedinačne. C6: 15 nožica uz pin_x0 8.8 daje kraj 46.9 > pcb_l 46.2 (nesklad, pitati korisnika).
+`pin_holes` (zasebna rupa za svaku iglu) je UKLONJEN (prosinac 2026, premali utori su rizični za ispis): uvijek jedan utor cijelom dužinom reda.
+Referentne igle u webu su pojedinačne. Ako je pinEnd > pcb_l + PIN_TOL (0.05), geometrija javlja "Red nožica izlazi preko ruba PCB-a"
+(oba načina), uz prijedlog najvećeg pin_x0 i pin_count. Profile ne mijenjati bez korisnika.
 Lokalno: `npm run serve` pa http://localhost:8000. Gumb **Spremi** (uz "Vrati zadane", vidljiv samo na localhostu kad
 `GET /api/dev` odgovori) upiše parametre i tekstove trenutne pločice u `profili/<key>.json` preko `POST /api/profil`
 (samo postojeći profili iz index.json, isti skup ključeva; ime/izvor ostaju). Split gumb: glavni dio ne dira status,
@@ -123,3 +125,9 @@ gh label create nova-plocica --repo nbucic/esp32-enclosure --description "Prijed
 ```
 
 Commitove i push radi tek kad korisnik potvrdi.
+
+Tipke po pločici (prosinac 2026, web + Python/Fusion): `btn_boot_on` / `btn_rst_on` su parametri PLOČICE u profilu (S3: BOOT 0,
+C6: obje 1); stari profili bez njih dobiju 1 u `migrirajParams`. Preklapanje jezičaka aktivnih tipki je GREŠKA
+("NE MOZE SE PRINTATI ... se preklapaju"), jer se poklopac raspada. `led_on` je i dalje zajednički.
+Fusion/Python usklađen s profilima C6/S3 (mjere iz JSON-a) i referenca regenerirana; web-only značajke (ant_out, slova B/R,
+natpisi uz USB, plat_full 1) Fusion još NE zna. `alati/mockrun.py` javlja "GRESKA ... ventilacija: MagicMock" i na starom kodu (ograničenje mocka).

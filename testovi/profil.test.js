@@ -100,7 +100,7 @@ const zl = dekodirajHash("#p=../x&P.wall=-5&P.nepoznato=1&B.pcb_l=99999&B.boot_x
 ok(dekodirajHash("#p=c6&usb1_text=COM&usb2_text=<b>").S.usb1_text === "COM" && dekodirajHash("#p=c6&usb2_text=<b>").S.usb2_text === undefined, "usb tekstovi u hashu: valjani prolaze, nevaljani se ignoriraju");
 ok(zl.profil === null && zl.P.wall === undefined && zl.P.clr === 0.3 && zl.B.pcb_l === undefined && zl.B.boot_x === undefined && zl.text === null && zl.view === "case",
   "neispravni dijelovi URL-a se ignoriraju, ispravni ostaju");
-ok(Object.keys(commonMeta).length > 30 && Object.keys(boardMeta).length === 26, "meta tablice popunjene");
+ok(Object.keys(commonMeta).length > 30 && Object.keys(boardMeta).length === 28, "meta tablice popunjene");
 
 console.log("\nTok issue → profil (obradi)");
 const indeks = ["c6.json", "s3.json"];
