@@ -268,6 +268,7 @@ function gradiProfile() {
 }
 $("#profil").addEventListener("change", (e) => {
   state.profil = e.target.value;
+  pregled.obrisiMjere(); // mjere druge pločice ne vrijede za novu kutiju
   probniDirty = true;
   gradiParametre();
   osvjeziStatus();
@@ -667,6 +668,7 @@ $("#dj-file").addEventListener("change", async (e) => {
     if (!v.ok) { extraPoruke = v.errors.map((m) => "JSON: " + m); prikaziPoruke(); return; }
     dodajProfil(v.profile);
     state.profil = v.profile.key;
+    pregled.obrisiMjere();
     for (const [k, val] of Object.entries(o.zajednicki ?? {})) {
       if (!commonMeta[k] || typeof val !== "number") continue;
       const [lo, hi] = commonRange(k);
