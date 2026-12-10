@@ -17,7 +17,7 @@ const state = {
   profil: null,
   P: toDict(COMMON),
   boards: {},
-  view: "case", explode: false, section: false, showRef: true,
+  view: "case", explode: false, section: false, sectionAxis: 1, sectionPos: 0.5, showRef: true,
 };
 const defaults = { P: JSON.parse(JSON.stringify(state.P)), boards: {} };
 const commonMeta = Object.fromEntries(COMMON.map(([k, v, u, d]) => [k, { u, d }]));
@@ -70,6 +70,9 @@ function postaviJezik(l) {
 for (const b of document.querySelectorAll("#jezik button")) b.addEventListener("click", () => postaviJezik(b.dataset.lang));
 
 // ---------- sučelje parametara ----------
+const SMJEROVI = new Set(["boot_dir", "rst_dir"]);
+/** Kut jezička svede na 0, 90, 180 ili 270 (npr. -90 → 270, 100 → 90, 360 → 0). */
+const normalizirajSmjer = (v) => ((Math.round(v / 90) * 90) % 360 + 360) % 360;
 const LOGICKI = new Set(["ant_out", "btn_boot_on", "btn_rst_on", "led_on", "btn_letter_on", "usb_label_on", "tst_mode", "plat_full"]);
 // registar polja: isti parametar može biti u lijevom panelu i u plutajućim prozorima; promjena se odmah prenosi na sve
 const veze = [];
@@ -102,11 +105,14 @@ function polje(key, val, unit, desc, store, def, vlasnik = "lijevo") {
     return wrap;
   }
   inp.value = val;
+  const smjer = SMJEROVI.has(key); // smjer jezička: samo 0, 90, 180, 270 (inače se profil ne može spremiti)
+  if (smjer) inp.step = 90;
   const oznaci = () => wrap.classList.toggle("izmijenjen", Number(inp.value) !== def);
   oznaci();
   inp.addEventListener("change", () => {
-    const v = Number(inp.value);
+    let v = Number(inp.value);
     if (inp.value.trim() === "" || !Number.isFinite(v)) { inp.value = store[key]; return; }
+    if (smjer) { v = normalizirajSmjer(v); inp.value = v; }
     store[key] = v;
     oznaci();
     sinkroniziraj(key, e);
@@ -285,6 +291,50 @@ $("#reset").addEventListener("click", () => {
   zatrazi();
 });
 
+// ---------- spremanje u profili/<key>.json (samo lokalno, uz scripts/serve.py) ----------
+async function provjeriDev() {
+  if (!["localhost", "127.0.0.1"].includes(location.hostname)) return;
+  try { if ((await fetch("api/dev", { cache: "no-store" })).ok) $("#spremi-grupa").hidden = false; } catch { /* nije dev server */ }
+}
+function izbornikSpremi(otvori) {
+  $("#spremi-izbornik").hidden = !otvori;
+  $("#spremi-vise").setAttribute("aria-expanded", String(otvori));
+}
+$("#spremi-vise").addEventListener("click", () => izbornikSpremi($("#spremi-izbornik").hidden));
+document.addEventListener("click", (e) => { if (!e.target.closest("#spremi-grupa")) izbornikSpremi(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") izbornikSpremi(false); });
+$("#spremi").addEventListener("click", () => spremiProfil(false));
+$("#spremi-provjereno").addEventListener("click", () => { izbornikSpremi(false); spremiProfil(true); });
+
+/** Upiši vrijednosti trenutne pločice u profili/<key>.json; uz provjereno=true i status "provjereno". */
+async function spremiProfil(provjereno) {
+  const v = validateProfile(trenutniProfil(provjereno ? { status: "provjereno" } : {}));
+  if (!v.ok) { extraPoruke = v.errors.map((m) => "JSON: " + m); prikaziPoruke(); return; }
+  const { key, text, usb1_text, usb2_text, params } = v.profile;
+  try {
+    const r = await fetch("api/profil", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key, text, usb1_text, usb2_text, params, ...(provjereno ? { status: "provjereno" } : {}) }),
+    });
+    const odg = await r.text();
+    if (!r.ok) throw new Error(odg);
+    const { datoteka, promjene } = JSON.parse(odg);
+    dodajProfil({ ...prof(), text, usb1_text, usb2_text, params, status: v.profile.status });
+    osvjeziStatus();
+    const zaj = Object.keys(commonMeta).filter((k) => state.P[k] !== defaults.P[k] && !PR_POLJA.some(([p]) => p === k));
+    extraPoruke = zaj.length ? [`${t("save_common")}: ${zaj.join(", ")}`] : [];
+    gradiParametre();
+    spremiHash();
+    prikaziPoruke();
+    $("#stanje").textContent = promjene.length ? `${t("save_ok")} ${datoteka}: ${promjene.join(", ")}` : t("save_none");
+  } catch (e) {
+    const greska = `${t("save_err")}: ${String(e.message).slice(0, 200)}`;
+    $("#stanje").textContent = greska;
+    extraPoruke = [greska]; // ostaje vidljivo u Porukama (traku stanja prepiše sljedeća gradnja)
+    prikaziPoruke();
+  }
+}
+
 // ---------- prikaz ----------
 function segment(sel, attr, fn) {
   for (const b of document.querySelectorAll(sel + " button")) {
@@ -294,21 +344,51 @@ function segment(sel, attr, fn) {
     });
   }
 }
-segment("#v-vrsta", "v", (v) => { state.view = v; prikazi(true); spremiHash(); });
+segment("#v-vrsta", "v", (v) => { state.view = v; prikazi(true); spremiHash(); spremiPrikaz(); });
 $("#mjeri").addEventListener("click", (e) => {
   const on = e.currentTarget.getAttribute("aria-pressed") !== "true";
   e.currentTarget.setAttribute("aria-pressed", String(on));
   pregled.set({ mjeri: on });
 });
-segment("#v-slozen", "e", (v) => { state.explode = v === "1"; pregled.set({ explode: state.explode }); });
+segment("#v-slozen", "e", (v) => { state.explode = v === "1"; pregled.set({ explode: state.explode }); spremiPrikaz(); });
 $("#presjek").addEventListener("change", (e) => {
   state.section = e.target.checked;
   $("#presjek-opcije").hidden = !state.section;
   pregled.set({ section: state.section });
+  spremiPrikaz();
 });
-segment("#p-os", "a", (a) => pregled.set({ sectionAxis: Number(a) }));
-$("#p-poz").addEventListener("input", (e) => pregled.set({ sectionPos: Number(e.target.value) / 100 }));
-$("#ploca").addEventListener("change", (e) => { state.showRef = e.target.checked; pregled.set({ showRef: state.showRef }); });
+segment("#p-os", "a", (a) => { state.sectionAxis = Number(a); pregled.set({ sectionAxis: state.sectionAxis }); spremiPrikaz(); });
+$("#p-poz").addEventListener("input", (e) => { state.sectionPos = Number(e.target.value) / 100; pregled.set({ sectionPos: state.sectionPos }); });
+$("#p-poz").addEventListener("change", spremiPrikaz); // spremi kad se klizač pusti
+$("#ploca").addEventListener("change", (e) => { state.showRef = e.target.checked; pregled.set({ showRef: state.showRef }); spremiPrikaz(); });
+
+// ---------- pamćenje prikaza (localStorage) ----------
+// kutija/probni, sastavljeno/rastavljeno, presjek (os, položaj), prikaži pločicu. Link s #p=... ima prednost za kutija/probni.
+const PRIKAZ_KLJUC = "prikaz";
+function spremiPrikaz() {
+  const { view, explode, section, sectionAxis, sectionPos, showRef } = state;
+  localStorage.setItem(PRIKAZ_KLJUC, JSON.stringify({ view, explode, section, sectionAxis, sectionPos, showRef }));
+}
+function ucitajPrikaz(viewIzLinka) {
+  let o = null;
+  try { o = JSON.parse(localStorage.getItem(PRIKAZ_KLJUC) || "null"); } catch { /* neispravan zapis se ignorira */ }
+  if (o && typeof o === "object") {
+    if (!viewIzLinka && ["case", "coupon"].includes(o.view)) state.view = o.view;
+    for (const k of ["explode", "section", "showRef"]) if (typeof o[k] === "boolean") state[k] = o[k];
+    if ([0, 1, 2].includes(o.sectionAxis)) state.sectionAxis = o.sectionAxis;
+    if (Number.isFinite(o.sectionPos) && o.sectionPos >= 0 && o.sectionPos <= 1) state.sectionPos = o.sectionPos;
+  }
+  // sučelje prema stanju
+  const pritisni = (sel, attr, val) => { for (const b of document.querySelectorAll(sel + " button")) b.setAttribute("aria-pressed", String(b.dataset[attr] === val)); };
+  pritisni("#v-vrsta", "v", state.view);
+  pritisni("#v-slozen", "e", state.explode ? "1" : "0");
+  pritisni("#p-os", "a", String(state.sectionAxis));
+  $("#presjek").checked = state.section;
+  $("#presjek-opcije").hidden = !state.section;
+  $("#p-poz").value = Math.round(state.sectionPos * 100);
+  $("#ploca").checked = state.showRef;
+  pregled.set({ explode: state.explode, section: state.section, sectionAxis: state.sectionAxis, sectionPos: state.sectionPos, showRef: state.showRef });
+}
 
 /** Poznata središta za hvatanje pri mjerenju: tipke, LED, USB osi i kutovi pločice. */
 function tockeZaMjerenje() {
@@ -396,7 +476,7 @@ function prikaziPoruke() {
   for (const s of sve) {
     const li = document.createElement("li");
     li.textContent = s;
-    li.className = s.startsWith("GRESKA") || s.startsWith("JSON") || s.includes("NE MOZE SE PRINTATI") ? "greska" : "upoz";
+    li.className = s.startsWith("GRESKA") || s.startsWith("JSON") || s.startsWith(t("save_err")) || s.includes("NE MOZE SE PRINTATI") ? "greska" : "upoz";
     const h = prijedlog(s, state.P, state.boards[state.profil], getLang());
     if (h) {
       const d = document.createElement("div");
@@ -528,9 +608,17 @@ function primijeniHash() {
 async function ucitajRaspored() {
   const o = await fetch("raspored.json").then((r) => r.json());
   const poznati = new Set([...COMMON.map((r) => r[0]), ...BOARD_PARAMS.map((r) => r[0]), ...TEKST_KLJUCEVI]);
-  const v = validateRaspored(o, poznati);
+  // nepoznati parametri (npr. uklonjeni, a editor ih je vratio) se preskaču uz poruku, da stranica i dalje radi
+  const preskoceni = [];
+  const cisti = (g) => {
+    if (!g || typeof g !== "object") return g;
+    const parametri = Array.isArray(g.parametri) ? g.parametri.filter((k) => poznati.has(k) || (preskoceni.push(k), false)) : g.parametri;
+    return { ...g, parametri, podgrupe: Array.isArray(g.podgrupe) ? g.podgrupe.map(cisti) : g.podgrupe };
+  };
+  const v = validateRaspored(o && Array.isArray(o.raspored) ? { ...o, raspored: o.raspored.map(cisti) } : o, poznati);
   if (!v.ok) throw new Error("raspored.json: " + v.errors.slice(0, 3).join("; "));
   RASPORED = v.raspored;
+  if (preskoceni.length) extraPoruke.push(`raspored.json: preskočeni nepoznati parametri ${preskoceni.join(", ")}`);
 }
 
 async function ucitajProfile() {
@@ -641,6 +729,7 @@ async function start() {
   await Promise.all([ucitajProfile(), ucitajRaspored()]);
   ucitajPrinter();
   primijeniHash();
+  ucitajPrikaz(/(^#|&)p=/.test(location.hash));
   gradiProfile();
   gradiParametre();
   osvjeziStatus();
@@ -650,5 +739,6 @@ async function start() {
     fetch("fonts/Roboto-Bold.ttf").then((r) => r.arrayBuffer()).then((b) => opentype.parse(b)),
   ]);
   gradi(true);
+  provjeriDev();
 }
 start().catch((e) => { console.error(e); $("#stanje").textContent = `${t("error")}: ${e.message}`; });

@@ -120,9 +120,31 @@ const KATALOG = [];
 for (const [k, , u, d] of COMMON) if (k !== "probni_build") KATALOG.push({ key: k, hr: d, en: OPISI_EN[k] ?? d, unit: u, scope: "zajednički" });
 for (const [k, u, d] of BOARD_PARAMS) KATALOG.push({ key: k, hr: d, en: OPISI_EN[k] ?? d, unit: u, scope: "pločica" });
 KATALOG.push({ key: "text", hr: "Tekst ventilacijske rešetke", en: "Vent grille text", unit: "", scope: "pločica" });
+KATALOG.push({ key: "usb1_text", hr: "Natpis ispod 1. USB-a", en: OPISI_EN.usb1_text ?? "USB 1 label", unit: "", scope: "pločica" });
+KATALOG.push({ key: "usb2_text", hr: "Natpis ispod 2. USB-a", en: OPISI_EN.usb2_text ?? "USB 2 label", unit: "", scope: "pločica" });
+const TEKSTOVI = ["text", "usb1_text", "usb2_text"];
+
+/** Uskladi raspored s popisom poznatih parametara: izbaci nepoznate (npr. uklonjene), nove dodaj u "Nije prikazano". */
+function uskladi(grupe, nije, poznati) {
+  const izbaceni = [], vidjeni = new Set();
+  const cisti = (lista) => lista.filter((k) => { if (poznati.has(k)) { vidjeni.add(k); return true; } izbaceni.push(k); return false; });
+  const g2 = (g) => { g.params = cisti(g.params); g.subs.forEach(g2); };
+  grupe.forEach(g2);
+  const nije2 = cisti(nije);
+  const dodani = [...poznati].filter((k) => !vidjeni.has(k));
+  nije2.push(...dodani);
+  return { nije: nije2, izbaceni, dodani };
+}
+/** Svjež popis parametara (zaobilazi keš modula), da ni neosvježena kartica ne vrati uklonjene parametre. */
+async function sviPoznati() {
+  const m = await import("../js/parametri.js?t=" + Date.now());
+  return new Set([...m.COMMON.map((x) => x[0]).filter((k) => k !== "probni_build"), ...m.BOARD_PARAMS.map((x) => x[0]), ...TEKSTOVI]);
+}
 const prosiren = (g) => ({ id: g.id, hr: g.hr, en: g.en, otvoreno: g.otvoreno === true, params: g.parametri, subs: (g.podgrupe || []).map(prosiren) });
 const datoteka = await fetch("../raspored.json", { cache: "no-store" }).then((r) => r.json());
 const POCETNO = { grupe: datoteka.raspored.map(prosiren), nije: datoteka.nije_prikazano || [] };
+const uskladjeno = uskladi(POCETNO.grupe, POCETNO.nije, new Set(KATALOG.map((p) => p.key)));
+POCETNO.nije = uskladjeno.nije;
 const BY = Object.fromEntries(KATALOG.map((p) => [p.key, p]));
 const clone = (o) => JSON.parse(JSON.stringify(o));
 let st = clone(POCETNO), hist = [], brojac = 1;
@@ -133,9 +155,14 @@ function zapisi() {
   poruka("Sprema se…");
   spremiTimer = setTimeout(async () => {
     try {
+      const u = uskladi(st.grupe, st.nije, await sviPoznati());
+      st.nije = u.nije;
+      if (u.izbaceni.length || u.dodani.length) render(); // render osvježi i JSON koji se šalje
       const r = await fetch("/api/raspored", { method: "POST", headers: { "Content-Type": "application/json" }, body: document.querySelector("#json").value });
       if (!r.ok) throw new Error(r.status + " " + (await r.text()));
-      poruka("Spremljeno u raspored.json u " + new Date().toLocaleTimeString("hr-HR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + ". Osvježi generator.");
+      poruka("Spremljeno u raspored.json u " + new Date().toLocaleTimeString("hr-HR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + ". Osvježi generator."
+        + (u.izbaceni.length ? " Izbačeni parametri kojih više nema: " + u.izbaceni.join(", ") + "." : "")
+        + (u.dodani.length ? " Novi parametri su u \"Nije prikazano\": " + u.dodani.join(", ") + ". Osvježi ovu stranicu." : ""));
     } catch (e) {
       poruka("Spremanje nije uspjelo (" + e.message + "). Pokreni 'npm run serve' ili kopiraj JSON ručno.", true);
     }

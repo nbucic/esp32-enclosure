@@ -111,7 +111,15 @@
     <section>
       <div class="red-naslov">
         <h2 data-i18n="params">Parametri</h2>
-        <button id="reset" class="mali" data-i18n="reset"></button>
+        <span class="akcije">
+          <span id="spremi-grupa" class="split" hidden>
+            <button type="button" id="spremi" class="mali glavni" data-i18n="save" data-i18n-title="save_title"></button><button type="button" id="spremi-vise" class="mali glavni strelica" aria-haspopup="menu" aria-expanded="false" data-i18n-title="save_more">&#9662;</button>
+            <div id="spremi-izbornik" class="split-izbornik" role="menu" hidden>
+              <button type="button" id="spremi-provjereno" role="menuitem" data-i18n="save_verified" data-i18n-title="save_verified_title"></button>
+            </div>
+          </span>
+          <button id="reset" class="mali" data-i18n="reset"></button>
+        </span>
       </div>
       <div id="parametri"></div>
     </section>

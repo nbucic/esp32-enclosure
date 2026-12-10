@@ -70,6 +70,7 @@
           "id": "s-usb-natpis",
           "hr": "Natpisi uz USB (stijenka)",
           "en": "USB labels (wall)",
+          "otvoreno": true,
           "parametri": [
             "usb_label_on",
             "usb1_text",
@@ -77,8 +78,7 @@
             "usb_label_h",
             "usb_label_d"
           ],
-          "podgrupe": [],
-          "otvoreno": false
+          "podgrupe": []
         }
       ]
     },
@@ -209,12 +209,10 @@
       "id": "g-nozice",
       "hr": "Nožice i platforma",
       "en": "Pins and platform",
-      "otvoreno": false,
+      "otvoreno": true,
       "parametri": [
         "plat_full",
-        "hdr_ch_w",
         "pin_ch_w",
-        "pin_holes",
         "pin_clr",
         "hdr_h",
         "pin_len"

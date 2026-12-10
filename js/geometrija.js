@@ -18,6 +18,12 @@ export function pinCentre(B, i) {
   return B.pin_x0 + B.pin_header_width / 2 + i * B.pin_header_width;
 }
 
+/** Automatska širina utora (pin_ch_w = 0): uz plat_full = 1 utor drži plastiku headera, uz 0 samo nožice. */
+export const CH_W_PUNA = 3.2, CH_W_NOZICE = 1.6;
+
+/** Tolerancija (mm) za provjeru da red nožica stane na PCB (pinEnd ≤ pcb_l). */
+export const PIN_TOL = 0.05;
+
 /** Kraj reda nožica (x od ruba uz USB): početak + broj nožica × širina headera (= razmak nožica). */
 export function pinEnd(B) {
   return B.pin_x0 + Math.round(B.pin_count) * B.pin_header_width;
@@ -135,7 +141,9 @@ export class Layout {
     this.Zpcb = this.Zplat + p.hdr_h;
     this.punaPlatforma = (p.plat_full ?? 1) >= 0.5; // pločica leži cijelom donjom stranom na platformi
     this.Zsup = this.punaPlatforma ? this.Zpcb : this.Zplat; // vrh platforme
-    this.chW = this.punaPlatforma ? (p.hdr_ch_w ?? 3.2) : p.pin_ch_w; // širina utora (header + nožice ili samo nožice)
+    // širina utora (header + nožice ili samo nožice); pin_ch_w 0 = automatski prema plat_full
+    this.chWAuto = !(p.pin_ch_w > 0);
+    this.chW = this.chWAuto ? (this.punaPlatforma ? CH_W_PUNA : CH_W_NOZICE) : p.pin_ch_w;
     this.Zpcbt = this.Zpcb + b.pcb_t;
     this.Zusb = this.Zpcbt + b.usb_h / 2.0;
     this.Zsplit = this.Zusb;
@@ -205,7 +213,7 @@ export class Layout {
 
   /** Tipke koje se stvarno grade (isključene = nema ih u poklopcu; referentni model ih svejedno prikazuje). */
   activeButtons() {
-    const on = { boot: (this.P.btn_boot_on ?? 1) >= 0.5, rst: (this.P.btn_rst_on ?? 1) >= 0.5 };
+    const on = { boot: (this.B.btn_boot_on ?? 1) >= 0.5, rst: (this.B.btn_rst_on ?? 1) >= 0.5 }; // po pločici (profil)
     return this.buttons().filter((t) => on[t.name]);
   }
   get ledOn() { return (this.P.led_on ?? 1) >= 0.5; }
@@ -256,21 +264,14 @@ export function buildCase(be, prof, P, B, Y0, log) {
   step("dno platforma", () => be.box(w, L - w, g.pcbY0, g.pcbY0 + B.pcb_w,
     p.floor_t - 0.2, g.Zsup, JOIN, [dno]));
   step("utori za nozice", () => {
-    if (g.punaPlatforma && g.chW < B.pin_header_width + 0.3) log(`${prof.name}: utor za header hdr_ch_w ${g.chW.toFixed(2)} mm je preuzak za plastiku headera (${B.pin_header_width} mm) uz zračnost`);
-    const rupe = !g.punaPlatforma && (p.pin_holes ?? 0) >= 0.5;
+    if (g.punaPlatforma && g.chW < B.pin_header_width + 0.3) log(`${prof.name}: utor pin_ch_w ${g.chW.toFixed(2)} mm je preuzak za plastiku headera (${B.pin_header_width} mm) uz zračnost (plat_full = 1)`);
+    const kraj = pinEnd(B);
+    if (kraj > B.pcb_l + PIN_TOL) {
+      const n2 = (x) => Number(x.toFixed(2));
+      log(`${prof.name}: Red nožica izlazi preko ruba PCB-a: pin_x0 + pin_count × pin_header_width = ${n2(kraj)} > pcb_l ${n2(B.pcb_l)}`);
+    }
     for (const yy of pinRows(B)) {
       const yc = g.by(yy);
-      if (rupe) {
-        // zasebna kvadratna rupa za svaku iglu; sredina i-te igle je pin_x0 + širina/2 + i × širina
-        const n = Math.round(B.pin_count);
-        for (let i = 0; i < n; i++) {
-          const xc = pinCentre(B, i);
-          if (xc > B.pcb_l) { log(`${prof.name}: nožica ${i + 1} je izvan PCB-a (pin_x0 + pin_count × pin_header_width > pcb_l), preskačem`); break; }
-          const x = g.pcbX0 + xc;
-          be.box(x - g.chW / 2, x + g.chW / 2, yc - g.chW / 2, yc + g.chW / 2, p.floor_t, g.Zsup + 0.1, CUT, [dno]);
-        }
-        continue;
-      }
       be.box(g.pcbX0 + Math.max(B.pin_x0 - 0.3, 0), g.pcbX0 + Math.min(pinEnd(B) + 0.3, B.pcb_l), yc - g.chW / 2, yc + g.chW / 2,
         p.floor_t, g.Zsup + 0.1, CUT, [dno]);
     }
@@ -410,7 +411,8 @@ export function buildCase(be, prof, P, B, Y0, log) {
       for (let j = i + 1; j < bl.length; j++) {
         const a = bl[i].bbox, c = bl[j].bbox;
         if (a[0] < c[1] && c[0] < a[1] && a[2] < c[3] && c[2] < a[3]) {
-          log(`${prof.name}: jezičci gumba se možda preklapaju, provjeri *_dir, tongue_l i tongue_w`);
+          // prorezi jednog jezička režu drugi: poklopac se raspada ili jezičak puca
+          log(`${prof.name}: NE MOZE SE PRINTATI: jezičci gumba ${bl[i].name.toUpperCase()} i ${bl[j].name.toUpperCase()} se preklapaju, promijeni *_dir, razmakni tipke ili isključi jednu (btn_boot_on / btn_rst_on)`);
         }
       }
     }
@@ -469,7 +471,7 @@ export function buildCase(be, prof, P, B, Y0, log) {
     for (const yy of pinRows(b)) {
       const yc = g.by(yy);
       r.box(g.pcbX0 + b.pin_x0, g.pcbX0 + Math.min(pinEnd(b), b.pcb_l), yc - b.pin_header_width / 2, yc + b.pin_header_width / 2, g.Zplat, g.Zpcb, NEW, null, "Header", true);
-      // igle pojedinačno (0,64 × 0,64 mm), da se vidi i provjeri smještaj u rupe/utor
+      // igle pojedinačno (0,64 × 0,64 mm), da se vidi i provjeri smještaj u utor
       for (let i = 0; i < Math.round(b.pin_count); i++) {
         const xc = pinCentre(b, i);
         if (xc > b.pcb_l) break;

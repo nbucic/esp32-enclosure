@@ -1,6 +1,7 @@
 // Prijedlozi ispravaka uz poruke (greške i upozorenja gradnje).
 // Čista funkcija bez DOM-a: poruka (kako je zapisuje geometrija, na hrvatskom) + trenutni parametri -> {tekst, params} ili null.
 // params su ključevi parametara koje stranica nudi kao gumbe (klik otvori i istakne polje).
+import { PIN_TOL, CH_W_PUNA } from "./geometrija.js";
 
 const f = (x, n = 2) => String(Number(Number(x).toFixed(n)));
 
@@ -73,12 +74,12 @@ export function prijedlog(msg, P, B, lang = "hr") {
       params: [n + "_dir", "tongue_l", n + "_x", n + "_y"],
     };
   }
-  if (/jezičci gumba se možda preklapaju/.test(msg)) {
+  if (/jezičci gumba .* se preklapaju/.test(msg)) {
     const need = P.tongue_w + 2 * P.btn_slot;
     return {
-      tekst: T(`Jezičci s prorezima se dodiruju. Za jezičke jedan uz drugi razmak sredina tipki treba biti barem tongue_w + 2 × btn_slot = ${f(need)} mm. Razmakni tipke (boot_x / rst_x ili boot_y / rst_y), okreni jedan jezičak (*_dir) ili smanji tongue_w / btn_slot.`,
-        `The tongues with their slots touch. For tongues side by side the distance between button centres must be at least tongue_w + 2 × btn_slot = ${f(need)} mm. Move the buttons apart (boot_x / rst_x or boot_y / rst_y), rotate one tongue (*_dir) or reduce tongue_w / btn_slot.`),
-      params: ["boot_x", "rst_x", "boot_dir", "rst_dir", "tongue_w", "btn_slot"],
+      tekst: T(`Jezičci s prorezima se preklapaju, pa se poklopac raspada ili jezičak puca. Za jezičke jedan uz drugi razmak sredina tipki treba biti barem tongue_w + 2 × btn_slot = ${f(need)} mm. Razmakni tipke (boot_x / rst_x ili boot_y / rst_y), okreni jedan jezičak (*_dir), smanji tongue_w / btn_slot ili isključi tipku koja ne treba (btn_boot_on / btn_rst_on).`,
+        `The tongues with their slots overlap, so the cover falls apart or a tongue breaks. For tongues side by side the distance between button centres must be at least tongue_w + 2 × btn_slot = ${f(need)} mm. Move the buttons apart (boot_x / rst_x or boot_y / rst_y), rotate one tongue (*_dir), reduce tongue_w / btn_slot or turn off a button you do not need (btn_boot_on / btn_rst_on).`),
+      params: ["boot_x", "rst_x", "boot_dir", "rst_dir", "tongue_w", "btn_slot", "btn_boot_on", "btn_rst_on"],
     };
   }
   if ((r = m(/vent_rim ([\d.]+) mm je manji od ([\d.]+) mm/))) {
@@ -115,11 +116,24 @@ export function prijedlog(msg, P, B, lang = "hr") {
       params: ["vent_text_size", "text", "vent_text_angle"],
     };
   }
-  if (/utor za header hdr_ch_w/.test(msg)) {
+  if (/Red nožica izlazi preko ruba PCB-a/.test(msg)) {
+    const w = B.pin_header_width, n = Math.round(B.pin_count);
+    const maxX0 = B.pcb_l - n * w;
+    const maxN = Math.floor((B.pcb_l - B.pin_x0 + PIN_TOL) / w);
+    const x0Hr = maxX0 >= 0 ? `smanji pin_x0 na najviše ${f(maxX0)} mm (pcb_l ${f(B.pcb_l)} − ${n} × ${f(w)})` : `${n} nožica ne stane ni uz pin_x0 = 0`;
+    const x0En = maxX0 >= 0 ? `reduce pin_x0 to at most ${f(maxX0)} mm (pcb_l ${f(B.pcb_l)} − ${n} × ${f(w)})` : `${n} pins do not fit even with pin_x0 = 0`;
     return {
-      tekst: T("Plastika headera je široka 2,54 mm, a utor mora imati zračnost sa svake strane. Postavi hdr_ch_w na barem 2,9 mm (zadano 3,2) ili isključi plat_full pa se pločica oslanja samo plastikom headera.",
-        "The header plastic is 2.54 mm wide and the slot needs clearance on each side. Set hdr_ch_w to at least 2.9 mm (default 3.2) or turn off plat_full so the board rests only on the header plastic."),
-      params: ["hdr_ch_w", "plat_full"],
+      tekst: T(`Red nožica je dulji od pločice. Izmjeri pločicu pa ${x0Hr}, ili smanji pin_count na najviše ${maxN} (uz pin_x0 ${f(B.pin_x0)}), ili provjeri pcb_l i pin_header_width.`,
+        `The pin row is longer than the board. Measure the board, then ${x0En}, or reduce pin_count to at most ${maxN} (with pin_x0 ${f(B.pin_x0)}), or check pcb_l and pin_header_width.`),
+      params: ["pin_x0", "pin_count", "pcb_l", "pin_header_width"],
+    };
+  }
+  if (/utor pin_ch_w .* preuzak za plastiku headera/.test(msg)) {
+    const min = B.pin_header_width + 0.3;
+    return {
+      tekst: T(`Uz plat_full = 1 utor drži plastiku headera (${f(B.pin_header_width)} mm), pa treba zračnost sa svake strane. Postavi pin_ch_w na barem ${f(min)} mm ili na 0 (automatski ${CH_W_PUNA}), ili isključi plat_full pa se pločica oslanja samo plastikom headera.`,
+        `With plat_full = 1 the slot holds the header plastic (${f(B.pin_header_width)} mm), so it needs clearance on each side. Set pin_ch_w to at least ${f(min)} mm or to 0 (automatic ${CH_W_PUNA}), or turn off plat_full so the board rests only on the header plastic.`),
+      params: ["pin_ch_w", "plat_full"],
     };
   }
   if (/lip_h smanjen/.test(msg)) {

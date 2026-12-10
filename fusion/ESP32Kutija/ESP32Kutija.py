@@ -104,26 +104,28 @@ PROFILES = [
             ("pcb_l", 46.55, "mm", "Duzina PCB-a (slika oglasa)"),
             ("pcb_w", 28.2, "mm", "Sirina PCB-a (slika oglasa)"),
             ("pcb_t", 1.6, "mm", "Debljina PCB-a"),
-            ("mod_ovh", 6.5, "mm", "Koliko modul (antena) strsi preko PCB-a"),
+            ("mod_ovh", 6.6, "mm", "Koliko modul (antena) strsi preko PCB-a"),
             ("mod_l", 25.5, "mm", "Duzina WROOM-1 modula"),
-            ("ant_t", 0.8, "mm", "Debljina antenskog dijela modula preko ruba PCB-a (golo PCB)"),
+            ("ant_t", 0.7, "mm", "Debljina antenskog dijela modula preko ruba PCB-a (golo PCB)"),
             ("mod_w", 18.0, "mm", "Sirina WROOM-1 modula"),
             ("comp_h", 3.8, "mm", "Visina najvise komponente iznad PCB-a"),
             ("usb_w", 9.0, "mm", "Sirina USB-C konektora"),
             ("usb_h", 3.3, "mm", "Visina USB-C konektora"),
             ("usb_ovh", 0.0, "mm", "koliko USB strsi preko ruba PCB-a"),
-            ("usb1_y", 6, "mm", "sredina 1. USB-a (y)"),
+            ("usb1_y", 6.0, "mm", "sredina 1. USB-a (y)"),
             ("usb2_y", 22.0, "mm", "sredina 2. USB-a (y)"),
             ("boot_x", 13.5, "mm", "tipka BOOT (x)"),
             ("boot_y", 5.5, "mm", "tipka BOOT (y)"),
             ("rst_x", 13.5, "mm", "tipka RST (x)"),
             ("rst_y", 22.5, "mm", "tipka RST (y)"),
+            ("btn_boot_on", 1.0, "", "Printani gumb BOOT: 1 = da, 0 = bez gumba (nema otvora u poklopcu)"),
+            ("btn_rst_on", 1.0, "", "Printani gumb RST: 1 = da, 0 = bez gumba (nema otvora u poklopcu)"),
             ("boot_dir", 180.0, "deg", "Smjer jezicka gumba BOOT: 0=prema anteni, 90=+y, 180=prema USB-u, 270=-y"),
             ("rst_dir", 180.0, "deg", "Smjer jezicka gumba RST: 0=prema anteni, 90=+y, 180=prema USB-u, 270=-y"),
-            ("btn_h", 1, "mm", "Visina tipke iznad PCB-a"),
+            ("btn_h", 1.0, "mm", "Visina tipke iznad PCB-a"),
             ("led_x", 24.0, "mm", "RGB LED (x)"),
             ("led_y", 14.0, "mm", "RGB LED (y)"),
-            ("pin_x0", 8.8, "mm", "Pocetak reda nozica (strana USB-a): od krace stranice uz USB do ruba prve nozice"),
+            ("pin_x0", 8.45, "mm", "Pocetak reda nozica (strana USB-a): od krace stranice uz USB do ruba prve nozice"),
             ("pin_count", 15.0, "", "Broj nozica u jednom redu"),
             ("pin_header_width", 2.54, "mm", "Sirina plasticnog dijela headera oko nozice (standardno 2.54)"),
         ],
@@ -135,30 +137,32 @@ PROFILES = [
         "text": "S3",
         "params": [
             ("build", 1.0, "", "Izgradi ovu kutiju: 1 = da, 0 = ne"),
-            ("pcb_l", 63.5, "mm", "PROCJENA (DevKitC-1 klon s 2x USB-C): duzina PCB-a"),
-            ("pcb_w", 28.0, "mm", "PROCJENA: sirina PCB-a"),
+            ("pcb_l", 57.2, "mm", "Duzina PCB-a (DevKitC-1 klon s 2x USB-C, izmjereno)"),
+            ("pcb_w", 28.2, "mm", "sirina PCB-a"),
             ("pcb_t", 1.6, "mm", "Debljina PCB-a"),
-            ("mod_ovh", 6.0, "mm", "Koliko modul (antena) strsi preko PCB-a"),
+            ("mod_ovh", 6.5, "mm", "Koliko modul (antena) strsi preko PCB-a"),
             ("mod_l", 25.5, "mm", "Duzina WROOM-1 modula"),
             ("ant_t", 0.8, "mm", "Debljina antenskog dijela modula preko ruba PCB-a (golo PCB)"),
             ("mod_w", 18.0, "mm", "Sirina WROOM-1 modula"),
             ("comp_h", 3.5, "mm", "Visina najvise komponente iznad PCB-a"),
             ("usb_w", 9.0, "mm", "Sirina USB-C konektora"),
             ("usb_h", 3.3, "mm", "Visina USB-C konektora"),
-            ("usb_ovh", 0.5, "mm", "PROCJENA: koliko USB strsi preko ruba PCB-a"),
-            ("usb1_y", 8.5, "mm", "PROCJENA: sredina 1. USB-a (y)"),
-            ("usb2_y", 19.5, "mm", "PROCJENA: sredina 2. USB-a (y)"),
-            ("boot_x", 5.0, "mm", "PROCJENA: tipka BOOT (x)"),
-            ("boot_y", 2.2, "mm", "PROCJENA: tipka BOOT (y)"),
-            ("rst_x", 12.0, "mm", "PROCJENA: tipka RST (x)"),
-            ("rst_y", 2.2, "mm", "PROCJENA: tipka RST (y)"),
-            ("boot_dir", 90.0, "deg", "Smjer jezicka gumba BOOT: 0=prema anteni, 90=+y, 180=prema USB-u, 270=-y"),
-            ("rst_dir", 90.0, "deg", "Smjer jezicka gumba RST: 0=prema anteni, 90=+y, 180=prema USB-u, 270=-y"),
+            ("usb_ovh", 0.0, "mm", "koliko USB strsi preko ruba PCB-a"),
+            ("usb1_y", 7.5, "mm", "sredina 1. USB-a (y)"),
+            ("usb2_y", 19.5, "mm", "sredina 2. USB-a (y)"),
+            ("boot_x", 28.5, "mm", "tipka BOOT (x)"),
+            ("boot_y", 8.5, "mm", "tipka BOOT (y)"),
+            ("rst_x", 33.5, "mm", "tipka RST (x)"),
+            ("rst_y", 8.5, "mm", "tipka RST (y)"),
+            ("btn_boot_on", 0.0, "", "Printani gumb BOOT: 1 = da, 0 = bez gumba (nema otvora u poklopcu)"),
+            ("btn_rst_on", 1.0, "", "Printani gumb RST: 1 = da, 0 = bez gumba (nema otvora u poklopcu)"),
+            ("boot_dir", 0.0, "deg", "Smjer jezicka gumba BOOT: 0=prema anteni, 90=+y, 180=prema USB-u, 270=-y"),
+            ("rst_dir", 180.0, "deg", "Smjer jezicka gumba RST: 0=prema anteni, 90=+y, 180=prema USB-u, 270=-y"),
             ("btn_h", 2.0, "mm", "Visina tipke iznad PCB-a"),
-            ("led_x", 11.0, "mm", "PROCJENA: RGB LED (x)"),
-            ("led_y", 14.0, "mm", "PROCJENA: RGB LED (y)"),
-            ("pin_x0", 0.6, "mm", "Pocetak reda nozica (strana USB-a): od krace stranice uz USB do ruba prve nozice"),
-            ("pin_count", 24.0, "", "Broj nozica u jednom redu (PROCJENA)"),
+            ("led_x", 18.5, "mm", "RGB LED (x)"),
+            ("led_y", 19.0, "mm", "RGB LED (y)"),
+            ("pin_x0", 1.0, "mm", "Pocetak reda nozica (strana USB-a): od krace stranice uz USB do ruba prve nozice"),
+            ("pin_count", 22.0, "", "Broj nozica u jednom redu"),
             ("pin_header_width", 2.54, "mm", "Sirina plasticnog dijela headera oko nozice (standardno 2.54)"),
         ],
     },
@@ -354,9 +358,14 @@ class Layout(object):
                         "bbox": (min(xs), max(xs), min(ys), max(ys))})
         return out
 
+    def active_buttons(self):
+        """Tipke koje se stvarno grade (po plocici: btn_boot_on / btn_rst_on; referentni model prikazuje sve)."""
+        on = {"boot": self.B.get("btn_boot_on", 1.0) >= 0.5, "rst": self.B.get("btn_rst_on", 1.0) >= 0.5}
+        return [t for t in self.buttons() if on[t["name"]]]
+
     def vent_field(self):
         p = self.P
-        xs = [t["bbox"][1] for t in self.buttons()]
+        xs = [t["bbox"][1] for t in self.active_buttons()]
         xs.append(self.bx(self.B["led_x"]) + p["led_d"] / 2.0)
         rim = p.get("vent_rim", 2.0)
         leg = p["wall"] + p["clr"] + p["latch_t"]  # unutarnja ploha nozice latcha mjerena od vanjske plohe
@@ -471,7 +480,7 @@ def build_case(be, prof, P, B, Y0, log):
     def gumbi():
         s = p["btn_slot"]
         thin_top = g.Z_ceil + p["top_t"] - p["tongue_t"]
-        for t in g.buttons():
+        for t in g.active_buttons():
             bx0, bx1, by0, by1 = t["bbox"]
             if by0 < Y0 + w + 0.4 or by1 > Y0 + W - w - 0.4 or bx0 < w + 0.4 or bx1 > L - w - 0.4:
                 log("%s: jezicak gumba %s izlazi preko stijenke, promijeni %s_dir ili tongue_l"
@@ -482,12 +491,13 @@ def build_case(be, prof, P, B, Y0, log):
             z1 = thin_top + 0.3
             if z1 > z0 + 0.2:
                 be.cyl(t["cx"], t["cy"], p["plunger_d"], z0, z1, JOIN, [pok])
-        bl = g.buttons()
+        bl = g.active_buttons()
         for i in range(len(bl)):
             for j in range(i + 1, len(bl)):
                 a, c = bl[i]["bbox"], bl[j]["bbox"]
                 if a[0] < c[1] and c[0] < a[1] and a[2] < c[3] and c[2] < a[3]:
-                    log("%s: jezicci gumba se mozda preklapaju, provjeri *_dir, tongue_l i tongue_w" % prof["name"])
+                    log("%s: NE MOZE SE PRINTATI: jezicci gumba %s i %s se preklapaju, promijeni *_dir, razmakni tipke ili iskljuci jednu (btn_boot_on / btn_rst_on)"
+                        % (prof["name"], bl[i]["name"].upper(), bl[j]["name"].upper()))
     step("gumbi", gumbi)
 
     # ---------------- LED ----------------

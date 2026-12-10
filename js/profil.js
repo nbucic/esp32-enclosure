@@ -18,7 +18,7 @@ export const commonMeta = Object.fromEntries(COMMON.map(([k, v, u, d]) => [k, { 
 export function commonRange(key) {
   const u = commonMeta[key]?.u;
   if (key === "latch_pos") return [0.05, 0.95];
-  if (key.endsWith("_build") || key === "ant_out" || key === "btn_boot_on" || key === "btn_rst_on" || key === "led_on" || key === "btn_letter_on" || key === "plat_full" || key === "tst_mode" || key === "usb_label_on" || key === "pin_holes") return [0, 1];
+  if (key.endsWith("_build") || key === "ant_out" || key === "led_on" || key === "btn_letter_on" || key === "plat_full" || key === "tst_mode" || key === "usb_label_on") return [0, 1];
   if (u === "deg") return [0, 360];
   if (u === "mm") return [0, 100];
   return [0, 100];
@@ -46,6 +46,8 @@ export function migrirajParams(params) {
     const w = isNum(p.pin_header_width) && p.pin_header_width > 0 ? p.pin_header_width : PIN_HEADER_STD;
     p.pin_count = Math.max(1, Math.round((p.pin_x_last - p.pin_x0) / w));
   }
+  // tipke su do prosinca 2026 bile zajedničke postavke: stari profili ih nemaju, znači obje uključene
+  for (const k of ["btn_boot_on", "btn_rst_on"]) if (p[k] === undefined) p[k] = 1;
   delete p.pin_x_last;
   delete p.row_inset;
   return p;
@@ -85,6 +87,9 @@ export function validateProfile(o) {
       params[k] = v;
     }
     if (isNum(o.params.pin_count) && !Number.isInteger(o.params.pin_count)) errors.push("pin_count: mora biti cijeli broj");
+    for (const k of ["btn_boot_on", "btn_rst_on"]) {
+      if (isNum(o.params[k]) && ![0, 1].includes(o.params[k])) errors.push(`${k}: dopušteno 0 ili 1`);
+    }
     for (const k of ["boot_dir", "rst_dir"]) {
       if (isNum(o.params[k]) && ![0, 90, 180, 270].includes(o.params[k])) errors.push(`${k}: dopušteno 0, 90, 180 ili 270`);
     }
@@ -152,7 +157,8 @@ export function dekodirajHash(hash) {
     } else if (k.startsWith("B.")) {
       const key = k.slice(2);
       const m = boardMeta[key];
-      if (m && num >= m.min && num <= m.max && (key !== "pin_count" || Number.isInteger(num))) out.B[key] = num;
+      const cijeli = key === "pin_count" || key === "btn_boot_on" || key === "btn_rst_on";
+      if (m && num >= m.min && num <= m.max && (!cijeli || Number.isInteger(num))) out.B[key] = num;
     }
   }
   return out;
