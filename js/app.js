@@ -285,6 +285,47 @@ $("#reset").addEventListener("click", () => {
   zatrazi();
 });
 
+// ---------- spremanje u profili/<key>.json (samo lokalno, uz scripts/serve.py) ----------
+async function provjeriDev() {
+  if (!["localhost", "127.0.0.1"].includes(location.hostname)) return;
+  try { if ((await fetch("api/dev", { cache: "no-store" })).ok) $("#spremi-grupa").hidden = false; } catch { /* nije dev server */ }
+}
+function izbornikSpremi(otvori) {
+  $("#spremi-izbornik").hidden = !otvori;
+  $("#spremi-vise").setAttribute("aria-expanded", String(otvori));
+}
+$("#spremi-vise").addEventListener("click", () => izbornikSpremi($("#spremi-izbornik").hidden));
+document.addEventListener("click", (e) => { if (!e.target.closest("#spremi-grupa")) izbornikSpremi(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") izbornikSpremi(false); });
+$("#spremi").addEventListener("click", () => spremiProfil(false));
+$("#spremi-provjereno").addEventListener("click", () => { izbornikSpremi(false); spremiProfil(true); });
+
+/** Upiši vrijednosti trenutne pločice u profili/<key>.json; uz provjereno=true i status "provjereno". */
+async function spremiProfil(provjereno) {
+  const v = validateProfile(trenutniProfil(provjereno ? { status: "provjereno" } : {}));
+  if (!v.ok) { extraPoruke = v.errors.map((m) => "JSON: " + m); prikaziPoruke(); return; }
+  const { key, text, usb1_text, usb2_text, params } = v.profile;
+  try {
+    const r = await fetch("api/profil", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key, text, usb1_text, usb2_text, params, ...(provjereno ? { status: "provjereno" } : {}) }),
+    });
+    const odg = await r.text();
+    if (!r.ok) throw new Error(odg);
+    const { datoteka, promjene } = JSON.parse(odg);
+    dodajProfil({ ...prof(), text, usb1_text, usb2_text, params, status: v.profile.status });
+    osvjeziStatus();
+    const zaj = Object.keys(commonMeta).filter((k) => state.P[k] !== defaults.P[k] && !PR_POLJA.some(([p]) => p === k));
+    extraPoruke = zaj.length ? [`${t("save_common")}: ${zaj.join(", ")}`] : [];
+    gradiParametre();
+    spremiHash();
+    prikaziPoruke();
+    $("#stanje").textContent = promjene.length ? `${t("save_ok")} ${datoteka}: ${promjene.join(", ")}` : t("save_none");
+  } catch (e) {
+    $("#stanje").textContent = `${t("save_err")}: ${String(e.message).slice(0, 200)}`;
+  }
+}
+
 // ---------- prikaz ----------
 function segment(sel, attr, fn) {
   for (const b of document.querySelectorAll(sel + " button")) {
@@ -650,5 +691,6 @@ async function start() {
     fetch("fonts/Roboto-Bold.ttf").then((r) => r.arrayBuffer()).then((b) => opentype.parse(b)),
   ]);
   gradi(true);
+  provjeriDev();
 }
 start().catch((e) => { console.error(e); $("#stanje").textContent = `${t("error")}: ${e.message}`; });

@@ -32,6 +32,16 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 button.glavni { background: var(--akcent); border-color: var(--akcent); color: var(--akcent-tekst); font-weight: 600; }
 button.mali { padding: 3px 8px; font-size: 12px; }
 button.ikona { padding: 6px; display: grid; place-items: center; }
+.akcije { display: flex; align-items: stretch; gap: 6px; }
+.akcije button { height: 26px; padding-block: 0; line-height: 1; font-size: 12px; display: inline-flex; align-items: center; }
+.split { position: relative; display: flex; }
+.split[hidden] { display: none; }
+.split > button:first-child { border-radius: 6px 0 0 6px; }
+.split > button.strelica { border-radius: 0 6px 6px 0; border-left: 1px solid color-mix(in srgb, var(--akcent-tekst) 45%, transparent); padding-inline: 6px; }
+.split-izbornik { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: max-content; padding: 4px; background: var(--panel); border: 1px solid var(--rub); border-radius: 6px; box-shadow: 0 4px 14px rgb(0 0 0 / .18); }
+.split-izbornik[hidden] { display: none; }
+.split-izbornik button { display: block; width: 100%; text-align: left; border: 0; font-size: 12px; }
+.split-izbornik button:hover { background: var(--bg); }
 .seg { display: inline-flex; margin: 0 8px 8px 0; border: 1px solid var(--rub); border-radius: 6px; overflow: hidden; }
 .seg button { border: 0; border-radius: 0; background: var(--polje); }
 .seg button[aria-pressed="true"] { background: var(--akcent); color: var(--akcent-tekst); }

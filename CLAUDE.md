@@ -101,7 +101,10 @@ Nožice (prosinac 2026, web + Fusion + Python referenca): `row_inset` i `pin_x_l
 sredina i-te igle = pin_x0 + širina/2 + i × širina (`pinCentre`). Stari JSON-ovi se pretvaraju u `migrirajParams` (js/profil.js).
 Zajednički `pin_holes` (samo web, zadano 0): uz `plat_full = 0` zasebna kvadratna rupa `pin_ch_w` za svaku iglu umjesto utora.
 Referentne igle u webu su pojedinačne. C6: 15 nožica uz pin_x0 8.8 daje kraj 46.9 > pcb_l 46.2 (nesklad, pitati korisnika).
-Lokalno: `npm run serve` pa http://localhost:8000. Python referenca: `.venv/bin/python alati/referenca.py`.
+Lokalno: `npm run serve` pa http://localhost:8000. Gumb **Spremi** (uz "Vrati zadane", vidljiv samo na localhostu kad
+`GET /api/dev` odgovori) upiše parametre i tekstove trenutne pločice u `profili/<key>.json` preko `POST /api/profil`
+(samo postojeći profili iz index.json, isti skup ključeva; ime/izvor ostaju). Split gumb: glavni dio ne dira status,
+strelica nudi "Spremi kao provjereno" / "Save as verified" (server prima samo status `provjereno`). Zajednički parametri se ne spremaju (poruka upozori). Python referenca: `.venv/bin/python alati/referenca.py`.
 
 Faze (nakon svake javi korisniku rezultat):
 1. Geometrija u JS + testovi protiv Python verzije.
