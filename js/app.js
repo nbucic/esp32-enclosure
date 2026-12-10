@@ -271,8 +271,8 @@ $("#profil").addEventListener("change", (e) => {
 function osvjeziStatus() {
   const p = prof();
   const z = $("#status");
-  // za procjenu je dovoljna napomena ispod; značka se pokazuje samo kad je profil provjeren
-  z.hidden = p.status === "procjena";
+  // značka uvijek pokazuje status ("provjereno" / "neprovjereno"); za procjenu još i napomena ispod
+  z.hidden = false;
   z.textContent = t("status_" + p.status);
   z.className = "znacka " + p.status;
   $("#napomena").hidden = p.status !== "procjena";

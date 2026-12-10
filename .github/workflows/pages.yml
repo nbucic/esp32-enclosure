@@ -1,0 +1,53 @@
+name: Objava stranice (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Testovi
+        run: npm test
+
+      # Objavljuje se SAMO ono sto stranica treba. dev/ (editor rasporeda), scripts/,
+      # alati/, testovi/, fusion/ i ostalo namjerno NISU dio objave.
+      - name: Sastavi stranicu
+        run: |
+          mkdir -p _site
+          cp index.html raspored.json _site/
+          cp -r css js vendor fonts profili _site/
+          touch _site/.nojekyll
+          test ! -e _site/dev
+          test ! -e _site/scripts
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
