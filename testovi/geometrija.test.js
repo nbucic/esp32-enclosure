@@ -265,5 +265,20 @@ console.log("\nPločica na platformi (plat_full, zadano) i širina utora");
 }
 
 if (!ref) console.log("\n(testovi/referenca.json ne postoji: preskočena usporedba s Pythonom; generiraj s python3 alati/referenca.py)");
+// rupe za svaku iglu (plat_full = 0, pin_holes = 1): bez grešaka, bez kolizija s iglama, dno ima više materijala nego s utorom
+console.log("\nRupe za igle (pin_holes = 1)");
+{
+  const c6p = PROFILES.find((x) => x.key === "c6");
+  const o2 = [], l2 = [];
+  buildAll(new ManifoldBackend(wasm, fontTextPolys(font), o2), [c6p], { ...P, pin_holes: 1, probni_build: 0 }, { c6: boardOf(c6p) }, (s) => l2.push(s));
+  ok(l2.length === 0, `nema grešaka (${JSON.stringify(l2)})`);
+  const dnoR = o2.find((b) => b.comp === c6p.name && b.name === "Dno").m;
+  const igle = o2.filter((b) => b.comp.startsWith(`Referenca ${c6p.label} `) && b.name === "Nozice");
+  ok(igle.length === 2 * c6p.params.pin_count, `${igle.length} igala u referenci (2 × ${c6p.params.pin_count})`);
+  ok(igle.every((n) => n.m.intersect(dnoR).volume() < 1e-6), "igle ne diraju dno (svaka je u svojoj rupi)");
+  const dnoU = out.find((b) => b.comp === c6p.name && b.name === "Dno").m;
+  ok(dnoR.volume() > dnoU.volume(), `dno s rupama ima više materijala od dna s utorom (${dnoR.volume().toFixed(1)} > ${dnoU.volume().toFixed(1)} mm³)`);
+}
+
 console.log(`\n${checks - fails}/${checks} provjera prošlo`);
 process.exit(fails ? 1 : 0);

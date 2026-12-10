@@ -33,7 +33,7 @@
     "led_x": 11,
     "led_y": 14,
     "pin_x0": 0.6,
-    "pin_x_last": 62.9,
-    "row_inset": 1.3
+    "pin_count": 24,
+    "pin_header_width": 2.54
   }
 }

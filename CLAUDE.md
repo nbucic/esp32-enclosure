@@ -95,6 +95,12 @@ kutija završava na rubu PCB-a (kraća za `mod_ovh`), prorez za modul je u zadnj
 `latch_end` od oba kraja. Tekst rešetke `---` (samo crtice) ili prazan = polje ispunjeno samo kosim prorezima.
 Slova B/R ugravirana u jezičke (`btn_letter_on`, `btn_letter_d`; samo web) i natpisi uz USB na dnu (`usb_label_on`, po pločici `usb1_text`/`usb2_text` u profilu; samo web, zadano isključeno); Fusion još NE.
 Platforma (samo web): `plat_full` (zadano 1) = pločica leži cijelom donjom stranom na platformi, header i nožice su u širokom utoru `hdr_ch_w` (3,2 mm); 0 = stari način (plastika headera na platformi, nožice u uskom utoru `pin_ch_w`). Python referenca i Fusion znaju samo način 0, pa Node test uspoređuje s Pythonom uz `plat_full: 0`.
+Nožice (prosinac 2026, web + Fusion + Python referenca): `row_inset` i `pin_x_last` su UKLONJENI. Red nožica je uvijek uz duži rub
+(sredina reda = `pin_header_width`/2 od ruba). Po pločici: `pin_x0` (od ruba uz USB do početka headera), `pin_count` (cijeli broj),
+`pin_header_width` (širina plastike headera, standardno 2.54 = ujedno razmak igala). Kraj reda = pin_x0 + pin_count × širina;
+sredina i-te igle = pin_x0 + širina/2 + i × širina (`pinCentre`). Stari JSON-ovi se pretvaraju u `migrirajParams` (js/profil.js).
+Zajednički `pin_holes` (samo web, zadano 0): uz `plat_full = 0` zasebna kvadratna rupa `pin_ch_w` za svaku iglu umjesto utora.
+Referentne igle u webu su pojedinačne. C6: 15 nožica uz pin_x0 8.8 daje kraj 46.9 > pcb_l 46.2 (nesklad, pitati korisnika).
 Lokalno: `npm run serve` pa http://localhost:8000. Python referenca: `.venv/bin/python alati/referenca.py`.
 
 Faze (nakon svake javi korisniku rezultat):

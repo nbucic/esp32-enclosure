@@ -119,6 +119,16 @@ r = await obradi({ body: tijelo(JSON.stringify({ ...c6, name: "Los", params: { .
 ok(!r.ok && /pcb_l/.test(r.komentar), "mjere izvan granica → komentar bez PR-a");
 r = await obradi({ body: "nema ničega", brojIssuea: 4, indeks });
 ok(!r.ok && r.komentar.length > 10, "krivi issue → komentar");
+// stari oblik profila (pin_x_last, row_inset) se pretvara u pin_count / pin_header_width
+{
+  const { pin_count, pin_header_width, ...ostalo } = c6.params;
+  const stari = { ...c6, params: { ...ostalo, pin_x_last: 8.8 + 15 * 2.54, row_inset: 1.3 } };
+  const v = validateProfile(stari);
+  ok(v.ok && v.profile.params.pin_count === 15 && v.profile.params.pin_header_width === 2.54 && !("row_inset" in v.profile.params) && !("pin_x_last" in v.profile.params),
+    "stari profil (pin_x_last, row_inset) → pin_count 15, pin_header_width 2.54");
+  ok(!validateProfile({ ...c6, params: { ...c6.params, pin_count: 14.5 } }).ok, "pin_count mora biti cijeli broj");
+}
+
 // geometrija: profil čija kutija ne može nastati
 r = await obradi({ body: tijelo(JSON.stringify({ ...c6, name: "Nemoguca", params: { ...c6.params, boot_x: 0, boot_y: 0, rst_x: 0, rst_y: 0, led_x: 150, pcb_l: 10 } })), brojIssuea: 5, indeks });
 console.log("  (info) ekstremni profil:", r.ok ? "prošao provjeru geometrije" : r.komentar.split("\n")[2]);

@@ -124,8 +124,8 @@ PROFILES = [
             ("led_x", 24.0, "mm", "RGB LED (x)"),
             ("led_y", 14.0, "mm", "RGB LED (y)"),
             ("pin_x0", 8.8, "mm", "Pocetak reda nozica (strana USB-a): od krace stranice uz USB do ruba prve nozice"),
-            ("pin_x_last", 46.55, "mm", "Kraj reda nozica (strana antene): od iste krace stranice do ruba zadnje nozice"),
-            ("row_inset", 1.3, "mm", "Udaljenost reda nozica od ruba PCB-a"),
+            ("pin_count", 15.0, "", "Broj nozica u jednom redu"),
+            ("pin_header_width", 2.54, "mm", "Sirina plasticnog dijela headera oko nozice (standardno 2.54)"),
         ],
     },
     {
@@ -158,8 +158,8 @@ PROFILES = [
             ("led_x", 11.0, "mm", "PROCJENA: RGB LED (x)"),
             ("led_y", 14.0, "mm", "PROCJENA: RGB LED (y)"),
             ("pin_x0", 0.6, "mm", "Pocetak reda nozica (strana USB-a): od krace stranice uz USB do ruba prve nozice"),
-            ("pin_x_last", 62.9, "mm", "Kraj reda nozica (strana antene): od iste krace stranice do ruba zadnje nozice"),
-            ("row_inset", 1.3, "mm", "Udaljenost reda nozica od ruba PCB-a"),
+            ("pin_count", 24.0, "", "Broj nozica u jednom redu (PROCJENA)"),
+            ("pin_header_width", 2.54, "mm", "Sirina plasticnog dijela headera oko nozice (standardno 2.54)"),
         ],
     },
 ]
@@ -171,6 +171,16 @@ COUPON_ANGLES = (45.0, 60.0, 75.0)
 # ===========================================================================
 # Geometrija (neovisna o Fusionu)
 # ===========================================================================
+
+def pin_rows(B):
+    """Redovi nozica su uz duze rubove PCB-a: sredina reda je pola sirine headera od ruba."""
+    return (B["pin_header_width"] / 2.0, B["pcb_w"] - B["pin_header_width"] / 2.0)
+
+
+def pin_end(B):
+    """Kraj reda nozica: pocetak + broj nozica x sirina headera (= razmak nozica)."""
+    return B["pin_x0"] + round(B["pin_count"]) * B["pin_header_width"]
+
 
 def hook_profile(ovh, lead_deg, ret_deg, tip_h, clr):
     """Presjek strelice latcha.
@@ -403,9 +413,9 @@ def build_case(be, prof, P, B, Y0, log):
                                          p["floor_t"] - 0.2, g.Z_plat, JOIN, [dno]))
 
     def utori():
-        for yy in (B["row_inset"], B["pcb_w"] - B["row_inset"]):
+        for yy in pin_rows(B):
             yc = g.by(yy)
-            be.box(g.pcb_x0 + max(B["pin_x0"] - 0.3, 0), g.pcb_x0 + min(B["pin_x_last"] + 0.3, B["pcb_l"]),
+            be.box(g.pcb_x0 + max(B["pin_x0"] - 0.3, 0), g.pcb_x0 + min(pin_end(B) + 0.3, B["pcb_l"]),
                    yc - p["pin_ch_w"] / 2, yc + p["pin_ch_w"] / 2,
                    p["floor_t"], g.Z_plat + 0.1, CUT, [dno])
     step("utori za nozice", utori)
@@ -531,10 +541,10 @@ def build_case(be, prof, P, B, Y0, log):
             yc = g.by(b[key])
             r.box(g.pcb_x0 - b["usb_ovh"], g.pcb_x0 - b["usb_ovh"] + 7.3, yc - b["usb_w"] / 2, yc + b["usb_w"] / 2,
                   g.Z_pcbt, g.Z_pcbt + b["usb_h"], NEW, None, "USB", ghost=True)
-        for yy in (b["row_inset"], b["pcb_w"] - b["row_inset"]):
+        for yy in pin_rows(b):
             yc = g.by(yy)
-            r.box(g.pcb_x0 + b["pin_x0"], g.pcb_x0 + min(b["pin_x_last"], b["pcb_l"]), yc - 1.27, yc + 1.27, g.Z_plat, g.Z_pcb, NEW, None, "Header", ghost=True)
-            r.box(g.pcb_x0 + b["pin_x0"], g.pcb_x0 + min(b["pin_x_last"], b["pcb_l"]), yc - 0.32, yc + 0.32, g.Z_plat - p["pin_len"], g.Z_plat, NEW, None, "Nozice", ghost=True)
+            r.box(g.pcb_x0 + b["pin_x0"], g.pcb_x0 + min(pin_end(b), b["pcb_l"]), yc - b["pin_header_width"] / 2, yc + b["pin_header_width"] / 2, g.Z_plat, g.Z_pcb, NEW, None, "Header", ghost=True)
+            r.box(g.pcb_x0 + b["pin_x0"], g.pcb_x0 + min(pin_end(b), b["pcb_l"]), yc - 0.32, yc + 0.32, g.Z_plat - p["pin_len"], g.Z_plat, NEW, None, "Nozice", ghost=True)
         for t in g.buttons():
             cx, cy = t["cx"], t["cy"]
             r.box(cx - 1.5, cx + 1.5, cy - 1.5, cy + 1.5, g.Z_pcbt, g.Z_pcbt + b["btn_h"], NEW, None, "Tipka " + t["name"].upper(), ghost=True)

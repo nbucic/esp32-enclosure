@@ -8,6 +8,21 @@ export const CUT = "cut";
 
 const rad = (d) => (d * Math.PI) / 180;
 
+/** Redovi nožica su uz duže rubove PCB-a: sredina reda je pola širine headera od ruba. Vraća y oba reda. */
+export function pinRows(B) {
+  return [B.pin_header_width / 2, B.pcb_w - B.pin_header_width / 2];
+}
+
+/** Sredina i-te igle (i od 0) uzduž pločice, od ruba uz USB. */
+export function pinCentre(B, i) {
+  return B.pin_x0 + B.pin_header_width / 2 + i * B.pin_header_width;
+}
+
+/** Kraj reda nožica (x od ruba uz USB): početak + broj nožica × širina headera (= razmak nožica). */
+export function pinEnd(B) {
+  return B.pin_x0 + Math.round(B.pin_count) * B.pin_header_width;
+}
+
 /** Presjek strelice latcha. Vraća {pts, contact, top}. */
 export function hookProfile(ovh, leadDeg, retDeg, tipH, clr) {
   const leadH = ovh / Math.tan(rad(leadDeg));
@@ -241,10 +256,22 @@ export function buildCase(be, prof, P, B, Y0, log) {
   step("dno platforma", () => be.box(w, L - w, g.pcbY0, g.pcbY0 + B.pcb_w,
     p.floor_t - 0.2, g.Zsup, JOIN, [dno]));
   step("utori za nozice", () => {
-    if (g.punaPlatforma && g.chW < 2.54 + 0.3) log(`${prof.name}: utor za header hdr_ch_w ${g.chW.toFixed(2)} mm je preuzak za plastiku headera (2,54 mm) uz zračnost`);
-    for (const yy of [B.row_inset, B.pcb_w - B.row_inset]) {
+    if (g.punaPlatforma && g.chW < B.pin_header_width + 0.3) log(`${prof.name}: utor za header hdr_ch_w ${g.chW.toFixed(2)} mm je preuzak za plastiku headera (${B.pin_header_width} mm) uz zračnost`);
+    const rupe = !g.punaPlatforma && (p.pin_holes ?? 0) >= 0.5;
+    for (const yy of pinRows(B)) {
       const yc = g.by(yy);
-      be.box(g.pcbX0 + Math.max(B.pin_x0 - 0.3, 0), g.pcbX0 + Math.min(B.pin_x_last + 0.3, B.pcb_l), yc - g.chW / 2, yc + g.chW / 2,
+      if (rupe) {
+        // zasebna kvadratna rupa za svaku iglu; sredina i-te igle je pin_x0 + širina/2 + i × širina
+        const n = Math.round(B.pin_count);
+        for (let i = 0; i < n; i++) {
+          const xc = pinCentre(B, i);
+          if (xc > B.pcb_l) { log(`${prof.name}: nožica ${i + 1} je izvan PCB-a (pin_x0 + pin_count × pin_header_width > pcb_l), preskačem`); break; }
+          const x = g.pcbX0 + xc;
+          be.box(x - g.chW / 2, x + g.chW / 2, yc - g.chW / 2, yc + g.chW / 2, p.floor_t, g.Zsup + 0.1, CUT, [dno]);
+        }
+        continue;
+      }
+      be.box(g.pcbX0 + Math.max(B.pin_x0 - 0.3, 0), g.pcbX0 + Math.min(pinEnd(B) + 0.3, B.pcb_l), yc - g.chW / 2, yc + g.chW / 2,
         p.floor_t, g.Zsup + 0.1, CUT, [dno]);
     }
   });
@@ -439,10 +466,15 @@ export function buildCase(be, prof, P, B, Y0, log) {
       r.box(g.pcbX0 - b.usb_ovh, g.pcbX0 - b.usb_ovh + 7.3, yc - b.usb_w / 2, yc + b.usb_w / 2,
         g.Zpcbt, g.Zpcbt + b.usb_h, NEW, null, "USB", true);
     }
-    for (const yy of [b.row_inset, b.pcb_w - b.row_inset]) {
+    for (const yy of pinRows(b)) {
       const yc = g.by(yy);
-      r.box(g.pcbX0 + b.pin_x0, g.pcbX0 + Math.min(b.pin_x_last, b.pcb_l), yc - 1.27, yc + 1.27, g.Zplat, g.Zpcb, NEW, null, "Header", true);
-      r.box(g.pcbX0 + b.pin_x0, g.pcbX0 + Math.min(b.pin_x_last, b.pcb_l), yc - 0.32, yc + 0.32, g.Zplat - p.pin_len, g.Zplat, NEW, null, "Nozice", true);
+      r.box(g.pcbX0 + b.pin_x0, g.pcbX0 + Math.min(pinEnd(b), b.pcb_l), yc - b.pin_header_width / 2, yc + b.pin_header_width / 2, g.Zplat, g.Zpcb, NEW, null, "Header", true);
+      // igle pojedinačno (0,64 × 0,64 mm), da se vidi i provjeri smještaj u rupe/utor
+      for (let i = 0; i < Math.round(b.pin_count); i++) {
+        const xc = pinCentre(b, i);
+        if (xc > b.pcb_l) break;
+        r.box(g.pcbX0 + xc - 0.32, g.pcbX0 + xc + 0.32, yc - 0.32, yc + 0.32, g.Zplat - p.pin_len, g.Zplat, NEW, null, "Nozice", true);
+      }
     }
     for (const t of g.buttons()) {
       r.box(t.cx - 1.5, t.cx + 1.5, t.cy - 1.5, t.cy + 1.5, g.Zpcbt, g.Zpcbt + b.btn_h, NEW, null,

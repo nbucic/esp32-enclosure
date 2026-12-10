@@ -193,7 +193,8 @@ export const OPISI_EN = {
   usb_label_h: "Letter height of the USB labels (shrinks if it does not fit)",
   usb_label_d: "Depth of the labels into the wall (at least 0.8 mm of wall must remain)",
   pin_x0: "Start of the pin row (USB side): from the short PCB edge at the USB to the edge of the first pin",
-  pin_x_last: "End of the pin row (antenna side): from the same short edge at the USB to the edge of the last pin",
+  pin_count: "Number of pins in one row (whole number)",
+  pin_header_width: "Width of the plastic header around a pin (standard 2.54); it is also the pin spacing, and the row centre sits half of it from the PCB edge",
   nozzle: "Printer nozzle diameter (default 0.4); the minimum part thickness is derived from it (2 × nozzle)",
   bridge_max: "Largest bridge the printer handles without supports (default 20)",
   ant_out: "Antenna outside: 0 = inside, 1 = the enclosure ends at the PCB edge and the module sticks out through a slot in the back wall",
@@ -204,7 +205,8 @@ export const OPISI_EN = {
   vent_rim: "Distance from the inner face of walls and latch legs to the letters; the groove lies inside this distance (at least 0.8 of solid next to the letters)",
   vent_hole_gap: "Distance from the button and LED openings to the outer edge of the groove (then the groove and vent_rim follow)",
   vent_text_angle: "Angle of the grille text relative to the long side (0 = along the long side, counter-clockwise seen from above)",
-  pin_ch_w: "Width of the pin channel",
+  pin_ch_w: "Width of the pin slot (with pin_holes = 1: side of the square hole for each pin)",
+  pin_holes: "When only the header plastic rests on the platform (plat_full = 0): 1 = a separate hole for each pin (computed from pin_x0, pin_count and pin_header_width), 0 = one long slot",
   pin_clr: "Gap between pin tips and the channel floor",
   hdr_h: "Height of the header's plastic part (below the PCB)",
   pin_len: "Length of the pins below the plastic part",
@@ -229,7 +231,6 @@ export const OPISI_EN = {
   btn_h: "Button height above the PCB",
   led_x: "RGB LED (x)",
   led_y: "RGB LED (y)",
-  row_inset: "Distance of the pin row from the PCB edge",
 };
 
 let lang = "hr";

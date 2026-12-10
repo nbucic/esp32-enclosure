@@ -57,7 +57,8 @@ export const COMMON = [
   ["vent_text_angle", 0.0, "deg", "Kut ispisa teksta rešetke prema dužoj strani (0 = uz dužu stranu, suprotno od kazaljke gledano odozgo)"],
   ["plat_full", 1, "", "Pločica leži cijelom donjom stranom na platformi (header i nožice u širokom utoru); 0 = oslanja se samo plastika headera, nožice u uskom utoru"],
   ["hdr_ch_w", 3.2, "mm", "Širina utora za plastiku headera i nožice kad pločica leži na platformi (plat_full = 1)"],
-  ["pin_ch_w", 1.6, "mm", "Širina utora za nožice"],
+  ["pin_ch_w", 1.6, "mm", "Širina utora za nožice (kod pin_holes = 1: stranica kvadratne rupe za svaku nožicu)"],
+  ["pin_holes", 0, "", "Kad se oslanja samo plastika headera (plat_full = 0): 1 = zasebna rupa za svaku nožicu (izračunato iz pin_x0, pin_count i pin_header_width), 0 = jedan dugi utor"],
   ["pin_clr", 0.8, "mm", "Razmak vrhova nožica od dna utora"],
   ["hdr_h", 2.5, "mm", "Visina plastičnog dijela headera (ispod PCB-a)"],
   ["pin_len", 6.0, "mm", "Dužina nožica ispod plastičnog dijela"],
@@ -92,8 +93,8 @@ export const BOARD_PARAMS = [
   ["led_x", "mm", "RGB LED (x)", 0, 150],
   ["led_y", "mm", "RGB LED (y)", 0, 80],
   ["pin_x0", "mm", "Početak reda nožica (na strani USB-a): od kraće stranice PCB-a uz USB do ruba prve nožice", 0, 150],
-  ["pin_x_last", "mm", "Kraj reda nožica (na strani antene): od iste kraće stranice uz USB do ruba zadnje nožice", 0, 150],
-  ["row_inset", "mm", "Udaljenost reda nožica od ruba PCB-a", 0, 10],
+  ["pin_count", "", "Broj nožica u jednom redu (cijeli broj)", 1, 60],
+  ["pin_header_width", "mm", "Širina plastičnog dijela headera oko nožice (standardno 2.54); ujedno razmak nožica i udaljenost sredine reda od ruba je pola toga", 1, 5],
 ];
 
 

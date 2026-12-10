@@ -98,9 +98,9 @@
             "pcb_l",
             "pcb_w",
             "pcb_t",
-            "row_inset",
             "pin_x0",
-            "pin_x_last"
+            "pin_count",
+            "pin_header_width"
           ],
           "podgrupe": []
         },
@@ -214,6 +214,7 @@
         "plat_full",
         "hdr_ch_w",
         "pin_ch_w",
+        "pin_holes",
         "pin_clr",
         "hdr_h",
         "pin_len"

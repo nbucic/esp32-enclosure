@@ -27,7 +27,7 @@
           "dijelova": 1
         },
         "Poklopac": {
-          "volumen": 4908.3669697819005,
+          "volumen": 4908.3718328774785,
           "genus": 15,
           "dijelova": 1
         }
@@ -59,19 +59,19 @@
       },
       "tijela": {
         "Dno": {
-          "volumen": 21680.01735430547,
+          "volumen": 21709.175754305466,
           "genus": 4,
           "dijelova": 1
         },
         "Poklopac": {
-          "volumen": 5752.6719061016565,
+          "volumen": 5752.657279973205,
           "genus": 25,
           "dijelova": 1
         }
       },
       "presjek_dno_poklopac": 0.0,
       "kolizije_s_referencom": {
-        "Dno": 0.0,
+        "Dno": -9.076073226310655e-15,
         "Poklopac": 0.0
       }
     }

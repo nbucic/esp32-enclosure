@@ -18,7 +18,7 @@ export const commonMeta = Object.fromEntries(COMMON.map(([k, v, u, d]) => [k, { 
 export function commonRange(key) {
   const u = commonMeta[key]?.u;
   if (key === "latch_pos") return [0.05, 0.95];
-  if (key.endsWith("_build") || key === "ant_out" || key === "btn_boot_on" || key === "btn_rst_on" || key === "led_on" || key === "btn_letter_on" || key === "plat_full" || key === "tst_mode" || key === "usb_label_on") return [0, 1];
+  if (key.endsWith("_build") || key === "ant_out" || key === "btn_boot_on" || key === "btn_rst_on" || key === "led_on" || key === "btn_letter_on" || key === "plat_full" || key === "tst_mode" || key === "usb_label_on" || key === "pin_holes") return [0, 1];
   if (u === "deg") return [0, 360];
   if (u === "mm") return [0, 100];
   return [0, 100];
@@ -31,6 +31,25 @@ export function slugify(name) {
 }
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+
+export const PIN_HEADER_STD = 2.54;
+
+/**
+ * Stari profili (prije prosinca 2026) imaju pin_x_last i row_inset. Pretvori ih u pin_count / pin_header_width,
+ * da stare JSON datoteke i prijedlozi i dalje rade. Red nožica je uvijek uz duži rub (pola širine headera od ruba).
+ */
+export function migrirajParams(params) {
+  if (!params || typeof params !== "object" || Array.isArray(params)) return params;
+  const p = { ...params };
+  if (p.pin_header_width === undefined && "pin_x_last" in p) p.pin_header_width = PIN_HEADER_STD;
+  if (p.pin_count === undefined && isNum(p.pin_x_last) && isNum(p.pin_x0)) {
+    const w = isNum(p.pin_header_width) && p.pin_header_width > 0 ? p.pin_header_width : PIN_HEADER_STD;
+    p.pin_count = Math.max(1, Math.round((p.pin_x_last - p.pin_x0) / w));
+  }
+  delete p.pin_x_last;
+  delete p.row_inset;
+  return p;
+}
 
 /**
  * Provjeri profil (objekt iz JSON-a). Vraća {ok, errors, profile}; profile je očišćena kopija samo poznatih polja.
@@ -57,6 +76,7 @@ export function validateProfile(o) {
   if (!o.params || typeof o.params !== "object" || Array.isArray(o.params)) {
     errors.push("params nedostaje");
   } else {
+    o = { ...o, params: migrirajParams(o.params) };
     for (const k of Object.keys(o.params)) if (!boardMeta[k]) errors.push(`nepoznat parametar: ${k.slice(0, 40)}`);
     for (const [k, m] of Object.entries(boardMeta)) {
       const v = o.params[k];
@@ -64,6 +84,7 @@ export function validateProfile(o) {
       if (v < m.min || v > m.max) { errors.push(`${k}: ${v} izvan granica (${m.min} do ${m.max})`); continue; }
       params[k] = v;
     }
+    if (isNum(o.params.pin_count) && !Number.isInteger(o.params.pin_count)) errors.push("pin_count: mora biti cijeli broj");
     for (const k of ["boot_dir", "rst_dir"]) {
       if (isNum(o.params[k]) && ![0, 90, 180, 270].includes(o.params[k])) errors.push(`${k}: dopušteno 0, 90, 180 ili 270`);
     }
@@ -131,7 +152,7 @@ export function dekodirajHash(hash) {
     } else if (k.startsWith("B.")) {
       const key = k.slice(2);
       const m = boardMeta[key];
-      if (m && num >= m.min && num <= m.max) out.B[key] = num;
+      if (m && num >= m.min && num <= m.max && (key !== "pin_count" || Number.isInteger(num))) out.B[key] = num;
     }
   }
   return out;
